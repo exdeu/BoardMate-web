@@ -1,0 +1,10 @@
+{
+  "description": "Connects travelers with unique rental properties worldwide through an intuitive platform for easy booking and personalized stays.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
