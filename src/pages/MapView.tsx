@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import BottomNav from "../components/BottomNav";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
@@ -256,11 +256,34 @@ function createPriceIcon(price: number, location: string, active: boolean, hover
   });
 }
 
-function FlyToMarker({ lat, lng }: { lat: number; lng: number }) {
+function FocusActiveMarker({
+  listing,
+  marker,
+  request,
+}: {
+  listing: (typeof LISTINGS)[number];
+  marker: L.Marker | null;
+  request: number;
+}) {
   const map = useMap();
+
   useEffect(() => {
-    map.flyTo([lat, lng], 15, { duration: 0.8 });
-  }, [lat, lng, map]);
+    if (!marker) return;
+
+    map.stop();
+    map.closePopup();
+
+    const zoom = 14;
+    const markerPoint = map.project([listing.lat, listing.lng], zoom);
+    const balancedCenter = map.unproject(
+      markerPoint.subtract([0, map.getSize().y * 0.18]),
+      zoom,
+    );
+
+    map.flyTo(balancedCenter, zoom, { duration: 0.7 });
+    marker.openPopup();
+  }, [listing, map, marker, request]);
+
   return null;
 }
 
@@ -276,8 +299,14 @@ export default function MapView() {
   const navigate = useNavigate();
   const [active, setActive] = useState<number | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
+  const [selectionRequest, setSelectionRequest] = useState(0);
+  const markerRefs = useRef<Record<number, L.Marker | null>>({});
 
   const activeListing = LISTINGS.find((l) => l.id === active) ?? null;
+  const selectListing = (id: number) => {
+    setActive(id);
+    setSelectionRequest((request) => request + 1);
+  };
 
   return (
     <div className="h-screen flex flex-col overflow-hidden">
@@ -351,7 +380,7 @@ export default function MapView() {
             {LISTINGS.map((listing) => (
               <button
                 key={listing.id}
-                onClick={() => setActive(listing.id === active ? null : listing.id)}
+                onClick={() => selectListing(listing.id)}
                 onMouseEnter={() => setHovered(listing.id)}
                 onMouseLeave={() => setHovered(null)}
                 className={`w-full text-left flex gap-3 p-4 transition-colors ${
@@ -412,40 +441,70 @@ export default function MapView() {
             />
 
             {activeListing && (
-              <FlyToMarker lat={activeListing.lat} lng={activeListing.lng} />
+              <FocusActiveMarker
+                listing={activeListing}
+                marker={markerRefs.current[activeListing.id] ?? null}
+                request={selectionRequest}
+              />
             )}
 
             {LISTINGS.map((listing) => (
               <Marker
                 key={listing.id}
+                ref={(marker) => {
+                  markerRefs.current[listing.id] = marker;
+                }}
                 position={[listing.lat, listing.lng]}
                 icon={createPriceIcon(listing.price, listing.location, active === listing.id, hovered === listing.id)}
                 zIndexOffset={active === listing.id ? 1000 : hovered === listing.id ? 500 : 0}
                 eventHandlers={{
-                  click: () => setActive(listing.id === active ? null : listing.id),
+                  click: () => selectListing(listing.id),
                   mouseover: () => setHovered(listing.id),
                   mouseout: () => setHovered(null),
                 }}
               >
-                <Popup>
-                  <div className="w-56 font-sans">
-                    <img
-                      src={listing.image}
-                      alt={listing.title}
-                      className="w-full h-32 object-cover rounded-lg mb-2"
-                    />
-                    <p className="font-bold text-gray-900 text-sm leading-tight mb-0.5">{listing.title}</p>
-                    <p className="text-xs text-gray-500 mb-1">{listing.address}</p>
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm font-bold text-blue-600">₱{listing.price.toLocaleString()}<span className="text-gray-400 font-normal text-xs">/mo</span></p>
-                      <span className="text-xs text-gray-600 flex items-center gap-0.5">
-                        <StarIcon /> {listing.rating}
+                <Popup autoPan={false}>
+                  <div className="w-64 font-sans">
+                    <div className="relative mb-2">
+                      <img
+                        src={listing.image}
+                        alt={listing.title}
+                        className="w-full h-36 object-cover rounded-lg"
+                      />
+                      {listing.verified && (
+                        <span className="absolute top-2 left-2 bg-blue-600 text-white text-xs font-semibold px-2 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                          <svg viewBox="0 0 20 20" className="w-3 h-3 fill-white" aria-hidden="true">
+                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 0 1 0 1.414l-8 8a1 1 0 0 1-1.414 0l-4-4a1 1 0 0 1 1.414-1.414L8 12.586l7.293-7.293a1 1 0 0 1 1.414 0z" clipRule="evenodd" />
+                          </svg>
+                          Verified
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-bold text-gray-900 text-sm leading-tight">{listing.title}</p>
+                      <span className="shrink-0 text-xs text-gray-600 flex items-center gap-0.5">
+                        <StarIcon /> {listing.rating} <span className="text-gray-400">({listing.reviews})</span>
                       </span>
                     </div>
-                    <div className="flex flex-wrap gap-1 mt-1.5">
+                    <p className="text-xs text-gray-500 mt-1">{listing.address}</p>
+                    <div className="flex flex-wrap gap-1 mt-2">
                       {listing.tags.map((t) => (
                         <span key={t} className="text-xs bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded-full border border-blue-100">{t}</span>
                       ))}
+                    </div>
+                    <div className="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-gray-100">
+                      <p className="text-base font-bold text-blue-600">
+                        ₱{listing.price.toLocaleString()}<span className="text-gray-400 font-normal text-xs">/mo</span>
+                      </p>
+                      <button
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          navigate(`/listing/${listing.id}`);
+                        }}
+                        className="bg-blue-600 text-white text-xs font-semibold px-4 py-2 rounded-xl hover:bg-blue-700 transition-colors"
+                      >
+                        View details
+                      </button>
                     </div>
                   </div>
                 </Popup>
@@ -476,47 +535,6 @@ export default function MapView() {
             >−</button>
           </div>
 
-          {/* Active listing card overlay — desktop only */}
-          {activeListing && (
-            <div className="hidden md:block absolute bottom-6 left-1/2 -translate-x-1/2 z-[1000] w-80 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden animate-[fadeUp_0.2s_ease]">
-              <div className="relative">
-                <img src={activeListing.image} alt={activeListing.title} className="w-full h-36 object-cover" />
-                <button
-                  onClick={() => setActive(null)}
-                  className="absolute top-2 right-2 w-7 h-7 bg-white rounded-full flex items-center justify-center shadow text-gray-500 hover:text-gray-900"
-                >
-                  <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current" aria-hidden="true">
-                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 0 1 1.414 0L10 8.586l4.293-4.293a1 1 0 1 1 1.414 1.414L11.414 10l4.293 4.293a1 1 0 0 1-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 0 1-1.414-1.414L8.586 10 4.293 5.707a1 1 0 0 1 0-1.414z" clipRule="evenodd" />
-                  </svg>
-                </button>
-                {activeListing.verified && (
-                  <div className="absolute top-2 left-2 bg-blue-600 text-white text-xs font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
-                    <svg viewBox="0 0 20 20" className="w-3 h-3 fill-white" aria-hidden="true">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 0 1 0 1.414l-8 8a1 1 0 0 1-1.414 0l-4-4a1 1 0 0 1 1.414-1.414L8 12.586l7.293-7.293a1 1 0 0 1 1.414 0z" clipRule="evenodd" />
-                    </svg>
-                    Verified
-                  </div>
-                )}
-              </div>
-              <div className="p-4 space-y-1">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-semibold text-gray-900 text-sm leading-snug">{activeListing.title}</p>
-                  <span className="flex items-center gap-0.5 text-sm text-gray-700 shrink-0">
-                    <StarIcon /> {activeListing.rating}
-                  </span>
-                </div>
-                <p className="text-xs text-gray-500">{activeListing.address}</p>
-                <div className="flex items-center justify-between pt-1">
-                  <p className="text-base font-bold text-blue-600">
-                    ₱{activeListing.price.toLocaleString()}<span className="text-gray-400 font-normal text-xs">/mo</span>
-                  </p>
-                  <button className="bg-blue-600 text-white text-xs font-semibold px-4 py-2 rounded-xl hover:bg-blue-700 transition-colors">
-                    View details
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </div>
       <BottomNav />
