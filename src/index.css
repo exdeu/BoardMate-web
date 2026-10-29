@@ -12,12 +12,14 @@
 
 html, body, #root {
   height: 100%;
+  width: 100%;
 }
 
 body {
   font-family: 'DM Sans', system-ui, sans-serif;
   background-color: #fff;
   color: #222;
+  overflow-x: hidden;
 }
 
 /* hide scrollbar at rest */

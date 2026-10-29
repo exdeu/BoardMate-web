@@ -320,13 +320,13 @@ export default function Home() {
     <div className="min-h-full bg-white">
       {/* Navbar */}
       <header className="sticky top-0 z-50 bg-white border-b border-gray-200">
-        <div className="max-w-[1760px] mx-auto px-6 md:px-10">
-          <div className="flex items-center justify-between h-20 gap-4">
+        <div className="max-w-[1760px] mx-auto px-3 sm:px-6 md:px-10">
+          <div className="flex items-center justify-between h-16 sm:h-20 gap-3 sm:gap-4">
             <BoardMateLogo />
 
             {/* Search bar */}
             <div
-              className={`flex items-center border rounded-full shadow-sm hover:shadow-md transition-shadow cursor-pointer ${searchFocused ? "shadow-md ring-2 ring-blue-200" : "border-gray-200"}`}
+              className={`hidden md:flex items-center border rounded-full shadow-sm hover:shadow-md transition-shadow cursor-pointer ${searchFocused ? "shadow-md ring-2 ring-blue-200" : "border-gray-200"}`}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setSearchFocused(false)}
             >
@@ -412,7 +412,7 @@ export default function Home() {
       </header>
 
       {/* Main */}
-      <main className="max-w-[1760px] mx-auto px-6 md:px-10 py-8">
+      <main className="max-w-[1760px] mx-auto px-3 sm:px-6 md:px-10 py-5 sm:py-8">
         <p className="text-sm text-gray-500 mb-6">
           <span className="font-semibold text-gray-900">{filtered.length} spaces</span> available
           {activeCategory !== "all" && (
@@ -420,9 +420,9 @@ export default function Home() {
           )}
         </p>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-6 gap-y-10">
-          {filtered.map((listing, i) => (
-            <div key={listing.id} className={i >= 4 ? "hidden md:block" : ""}>
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 sm:gap-x-6 gap-y-7 sm:gap-y-10">
+          {filtered.map((listing) => (
+            <div key={listing.id}>
               <ListingCard listing={listing} />
             </div>
           ))}
@@ -439,7 +439,7 @@ export default function Home() {
         )}
       </main>
 
-      <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-40">
+      <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40">
         <button onClick={() => navigate("/map")} className="flex items-center gap-2 bg-blue-600 text-white px-5 py-3.5 rounded-full shadow-xl hover:bg-blue-700 transition-colors font-medium text-sm">
           <svg viewBox="0 0 32 32" className="w-4 h-4 fill-white" aria-hidden="true">
             <path d="M31.341 4.626A1 1 0 0 0 30.5 4l-9 1.5L12.5 4 1.659 5.374A1 1 0 0 0 1 6.374V28a1 1 0 0 0 1.159.986L12 27.5l9 1.5 10.841-1.374A1 1 0 0 0 33 26.626V5.374a1 1 0 0 0-.659-.748zM3 27V7.22l8 1.014V27.5L3 27zm10 .5V8.234l8 .853V27.5l-8-1zm10 1v-19.5l8-1.013V27L23 28.5z" />

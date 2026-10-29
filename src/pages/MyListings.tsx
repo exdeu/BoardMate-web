@@ -131,12 +131,12 @@ export default function MyListings() {
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-100">
-        <div className="max-w-6xl mx-auto h-16 px-5 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto h-16 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4">
           <button onClick={() => navigate("/dashboard")} className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors">
             <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current" aria-hidden="true">
               <path fillRule="evenodd" d="M9.707 16.707a1 1 0 0 1-1.414 0l-6-6a1 1 0 0 1 0-1.414l6-6a1 1 0 0 1 1.414 1.414L5.414 9H17a1 1 0 1 1 0 2H5.414l4.293 4.293a1 1 0 0 1 0 1.414z" clipRule="evenodd" />
             </svg>
-            Dashboard
+            <span className="hidden sm:inline">Dashboard</span>
           </button>
           <p className="font-bold text-gray-900">My listings</p>
           <button onClick={() => navigate("/add-listing")} className="inline-flex items-center gap-1.5 bg-blue-600 text-white text-sm font-semibold px-4 py-2 rounded-xl hover:bg-blue-700 transition-colors">
@@ -148,7 +148,7 @@ export default function MyListings() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-5 py-6 space-y-6">
+      <main className="max-w-6xl mx-auto px-3 sm:px-5 py-5 sm:py-6 space-y-5 sm:space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-blue-600">Owner workspace</p>
@@ -163,7 +163,7 @@ export default function MyListings() {
           )}
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3">
           {([
             { id: "all", label: "Total listings", count: counts.all, color: "text-gray-900", surface: "bg-white" },
             { id: "pending", label: "Pending", count: counts.pending, color: "text-amber-600", surface: "bg-amber-50/70" },

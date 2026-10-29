@@ -101,24 +101,24 @@ export default function Analytics() {
 
       {/* Header */}
       <header className="sticky top-0 z-40 bg-white border-b border-gray-100 shadow-sm">
-        <div className="max-w-5xl mx-auto px-5 h-14 flex items-center justify-between">
+        <div className="max-w-5xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
           <button onClick={() => navigate("/dashboard")} className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors">
             <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current" aria-hidden="true">
               <path fillRule="evenodd" d="M9.707 16.707a1 1 0 0 1-1.414 0l-6-6a1 1 0 0 1 0-1.414l6-6a1 1 0 0 1 1.414 1.414L5.414 9H17a1 1 0 1 1 0 2H5.414l4.293 4.293a1 1 0 0 1 0 1.414z" clipRule="evenodd" />
             </svg>
-            Dashboard
+            <span className="hidden sm:inline">Dashboard</span>
           </button>
-          <span className="font-bold text-gray-900">Revenue Analytics</span>
+          <span className="font-bold text-sm sm:text-base text-gray-900 text-center">Revenue Analytics</span>
           <button className="flex items-center gap-1.5 text-sm font-medium text-blue-600 border border-blue-200 px-3 py-1.5 rounded-full hover:bg-blue-50 transition-colors">
             <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current" aria-hidden="true">
               <path fillRule="evenodd" d="M3 17a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H4a1 1 0 0 1-1-1zm3.293-7.707a1 1 0 0 1 1.414 0L9 10.586V3a1 1 0 1 1 2 0v7.586l1.293-1.293a1 1 0 1 1 1.414 1.414l-3 3a1 1 0 0 1-1.414 0l-3-3a1 1 0 0 1 0-1.414z" clipRule="evenodd" />
             </svg>
-            Export
+            <span className="hidden sm:inline">Export</span>
           </button>
         </div>
       </header>
 
-      <div className="max-w-5xl mx-auto px-5 py-6 space-y-6">
+      <div className="max-w-5xl mx-auto px-3 sm:px-5 py-5 sm:py-6 space-y-5 sm:space-y-6">
 
         {/* Period filter */}
         <div className="flex items-center justify-between flex-wrap gap-3">
@@ -136,7 +136,7 @@ export default function Analytics() {
         </div>
 
         {/* KPI cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <StatCard label="Total revenue" value={fmt(totalRevenue)} sub={`Last ${chartData.length} months`} trend="14.2% vs prior" trendUp />
           <StatCard label="Total expenses" value={fmt(totalExpenses)} sub="Maintenance + fees" trend="3.1% vs prior" trendUp={false} />
           <StatCard label="Net income" value={fmt(totalNet)} sub="Revenue minus expenses" trend="19.6% vs prior" trendUp />

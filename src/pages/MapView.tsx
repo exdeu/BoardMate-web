@@ -287,6 +287,20 @@ function FocusActiveMarker({
   return null;
 }
 
+function ResizeMap({ sidebarVisible }: { sidebarVisible: boolean }) {
+  const map = useMap();
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      map.invalidateSize({ pan: false });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [map, sidebarVisible]);
+
+  return null;
+}
+
 function StarIcon() {
   return (
     <svg viewBox="0 0 32 32" className="w-3 h-3 fill-current inline-block" aria-hidden="true">
@@ -300,6 +314,7 @@ export default function MapView() {
   const [active, setActive] = useState<number | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
   const [selectionRequest, setSelectionRequest] = useState(0);
+  const [sidebarVisible, setSidebarVisible] = useState(true);
   const markerRefs = useRef<Record<number, L.Marker | null>>({});
 
   const activeListing = LISTINGS.find((l) => l.id === active) ?? null;
@@ -309,9 +324,9 @@ export default function MapView() {
   };
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden">
+    <div className="h-dvh min-h-0 flex flex-col overflow-hidden pb-16">
       {/* Navbar */}
-      <header className="shrink-0 bg-white border-b border-gray-200 px-6 h-16 flex items-center justify-between gap-4 z-[1000]">
+      <header className="shrink-0 bg-white border-b border-gray-200 px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4 z-[1000]">
         <button onClick={() => navigate("/listings")} className="flex items-center gap-2 shrink-0">
           <div className="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center shadow-md">
             <svg viewBox="0 0 32 32" className="w-4 h-4 fill-white" aria-hidden="true">
@@ -321,7 +336,7 @@ export default function MapView() {
           <span className="font-bold text-lg text-blue-600 tracking-tight">BoardMate</span>
         </button>
 
-        <div className="flex items-center border border-gray-200 rounded-full shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+        <div className="hidden lg:flex items-center border border-gray-200 rounded-full shadow-sm hover:shadow-md transition-shadow cursor-pointer">
           <button className="px-4 py-2.5 text-sm font-semibold text-gray-900 hover:bg-gray-100 rounded-full transition-colors whitespace-nowrap">
             Metro Manila
           </button>
@@ -340,19 +355,19 @@ export default function MapView() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           <button
             onClick={() => navigate("/listings")}
-            className="flex items-center gap-1.5 text-sm font-medium text-gray-700 border border-gray-300 px-4 py-2 rounded-full hover:border-blue-400 hover:bg-blue-50 transition-colors"
+            className="flex items-center gap-1.5 text-sm font-medium text-gray-700 border border-gray-300 p-2 sm:px-4 sm:py-2 rounded-full hover:border-blue-400 hover:bg-blue-50 transition-colors"
           >
             <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2" aria-hidden="true">
               <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" />
             </svg>
-            Show list
+            <span className="hidden sm:inline">Show list</span>
           </button>
           <button
             onClick={() => navigate("/login")}
-            className="border border-gray-300 rounded-full flex items-center gap-2 px-3 py-2 hover:shadow-md transition-shadow"
+            className="hidden sm:flex border border-gray-300 rounded-full items-center gap-2 px-3 py-2 hover:shadow-md transition-shadow"
           >
             <svg viewBox="0 0 32 32" className="w-4 h-4 fill-gray-500" aria-hidden="true">
               <path d="M2 7h28v2H2zm0 8h28v2H2zm0 8h28v2H2z" />
@@ -367,13 +382,25 @@ export default function MapView() {
       </header>
 
       {/* Map + Sidebar */}
-      <div className="flex flex-col-reverse md:flex-row flex-1 overflow-hidden">
+      <div className="flex flex-col-reverse md:flex-row flex-1 min-h-0 overflow-hidden">
         {/* Sidebar */}
-        <div className="md:w-[400px] shrink-0 overflow-y-auto bg-white border-t md:border-t-0 md:border-r border-gray-200 h-[45vh] md:h-auto">
-          <div className="px-5 py-4 border-b border-gray-100">
+        {sidebarVisible && (
+        <div className="h-[42%] md:h-auto md:w-[400px] shrink-0 overflow-y-auto overscroll-contain bg-white border-t md:border-t-0 md:border-r border-gray-200">
+          <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-gray-100 flex items-center justify-between gap-3 sticky top-0 bg-white z-10">
             <p className="text-sm text-gray-500">
               <span className="font-semibold text-gray-900">{LISTINGS.length} spaces</span> in Metro Manila
             </p>
+            <button
+              onClick={() => setSidebarVisible(false)}
+              className="shrink-0 flex items-center gap-1.5 text-xs font-semibold text-gray-500 border border-gray-200 px-2.5 py-1.5 rounded-lg hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50 transition-colors"
+              aria-label="Hide listings sidebar"
+            >
+              <svg viewBox="0 0 20 20" className="w-3.5 h-3.5 fill-none stroke-current" strokeWidth="1.8" aria-hidden="true">
+                <rect x="2.5" y="3" width="15" height="14" rx="2" />
+                <path d="M7 3v14M12 7l-2.5 3L12 13" />
+              </svg>
+              Hide
+            </button>
           </div>
 
           <div className="divide-y divide-gray-100">
@@ -426,9 +453,10 @@ export default function MapView() {
             ))}
           </div>
         </div>
+        )}
 
         {/* Map */}
-        <div className="flex-1 relative h-[55vh] md:h-auto">
+        <div className={`${sidebarVisible ? "h-[58%]" : "h-full"} md:h-auto md:flex-1 shrink-0 md:shrink relative min-h-0`}>
           <MapContainer
             center={[14.5995, 120.9842]}
             zoom={12}
@@ -439,6 +467,7 @@ export default function MapView() {
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
+            <ResizeMap sidebarVisible={sidebarVisible} />
 
             {activeListing && (
               <FocusActiveMarker
@@ -464,12 +493,12 @@ export default function MapView() {
                 }}
               >
                 <Popup autoPan={false}>
-                  <div className="w-64 font-sans">
+                  <div className="w-56 sm:w-64 font-sans">
                     <div className="relative mb-2">
                       <img
                         src={listing.image}
                         alt={listing.title}
-                        className="w-full h-36 object-cover rounded-lg"
+                        className="w-full h-28 sm:h-36 object-cover rounded-lg"
                       />
                       {listing.verified && (
                         <span className="absolute top-2 left-2 bg-blue-600 text-white text-xs font-semibold px-2 py-1 rounded-full flex items-center gap-1 shadow-sm">
@@ -512,10 +541,23 @@ export default function MapView() {
             ))}
           </MapContainer>
 
-          <div className="absolute top-4 left-4 z-[1000] bg-white/95 backdrop-blur border border-gray-200 rounded-xl shadow-md px-3 py-2 pointer-events-none">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Map prices</p>
-            <p className="text-xs font-bold text-gray-800 mt-0.5">Monthly rent in Philippine Peso</p>
-          </div>
+          {sidebarVisible ? (
+            <div className="hidden sm:block absolute top-4 left-4 z-[1000] bg-white/95 backdrop-blur border border-gray-200 rounded-xl shadow-md px-3 py-2 pointer-events-none">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Map prices</p>
+              <p className="text-xs font-bold text-gray-800 mt-0.5">Monthly rent in Philippine Peso</p>
+            </div>
+          ) : (
+            <button
+              onClick={() => setSidebarVisible(true)}
+              className="absolute top-4 left-4 z-[1000] flex items-center gap-2 bg-white text-gray-800 border border-gray-200 rounded-xl shadow-md px-3 py-2 text-xs font-bold hover:text-blue-600 hover:border-blue-300 transition-colors"
+            >
+              <svg viewBox="0 0 20 20" className="w-4 h-4 fill-none stroke-current" strokeWidth="1.8" aria-hidden="true">
+                <rect x="2.5" y="3" width="15" height="14" rx="2" />
+                <path d="M7 3v14M9.5 7l2.5 3-2.5 3" />
+              </svg>
+              Show listings
+            </button>
+          )}
 
           {/* Zoom controls */}
           <div className="absolute top-4 right-4 z-[1000] flex flex-col gap-1">

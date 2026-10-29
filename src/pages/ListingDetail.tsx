@@ -92,8 +92,8 @@ export default function ListingDetail() {
   const [favorited, setFavorited] = useState(false);
   const [moveIn, setMoveIn] = useState("");
   const [months, setMonths] = useState(3);
-  const [messageSent, setMessageSent] = useState(false);
   const [message, setMessage] = useState("");
+  const [confirmation, setConfirmation] = useState<"booking" | "message" | null>(null);
 
   const pricePerMonth = 18500;
   const deposit = pricePerMonth * 2;
@@ -104,13 +104,16 @@ export default function ListingDetail() {
   function handleSendMessage(e: React.FormEvent) {
     e.preventDefault();
     if (!message.trim()) return;
-    setMessageSent(true);
-    setTimeout(() => setMessageSent(false), 3000);
     setMessage("");
+    setConfirmation("message");
+  }
+
+  function handleRequestBooking() {
+    setConfirmation("booking");
   }
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-white pb-24 lg:pb-0">
 
       {/* ── Sticky top bar ── */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-100 shadow-sm">
@@ -139,28 +142,28 @@ export default function ListingDetail() {
               <svg viewBox="0 0 32 32" className={`w-4 h-4 ${favorited ? "fill-blue-600 stroke-blue-600" : "fill-transparent stroke-current"}`} strokeWidth="2.5">
                 <path d="M16 28c7-4.73 14-10 14-17a6 6 0 0 0-12 0 6 6 0 0 0-12 0c0 7 7 12.24 10 17z" />
               </svg>
-              {favorited ? "Saved" : "Save"}
+              <span className="hidden sm:inline">{favorited ? "Saved" : "Save"}</span>
             </button>
             <button className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-blue-600 border border-gray-200 px-3 py-1.5 rounded-full hover:border-blue-300 transition-colors">
               <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2" aria-hidden="true">
                 <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
                 <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
               </svg>
-              Share
+              <span className="hidden sm:inline">Share</span>
             </button>
           </div>
         </div>
       </header>
 
-      <div className="max-w-6xl mx-auto px-5 py-6">
+      <div className="max-w-6xl mx-auto px-3 sm:px-5 py-4 sm:py-6">
 
         {/* ── Photo gallery ── */}
-        <div className="grid grid-cols-4 grid-rows-2 gap-2 rounded-2xl overflow-hidden h-[420px] md:h-[480px] mb-8 cursor-pointer" onClick={() => setGalleryOpen(true)}>
+        <div className="grid grid-cols-2 md:grid-cols-4 grid-rows-2 gap-2 rounded-2xl overflow-hidden h-64 md:h-[480px] mb-6 md:mb-8 cursor-pointer" onClick={() => setGalleryOpen(true)}>
           <div className="col-span-2 row-span-2 relative">
             <img src={PHOTOS[0]} alt="Main photo" className="w-full h-full object-cover hover:brightness-95 transition-all" />
           </div>
           {PHOTOS.slice(1, 5).map((src, i) => (
-            <div key={i} className="relative overflow-hidden">
+            <div key={i} className="hidden md:block relative overflow-hidden">
               <img src={src} alt={`Room photo ${i + 2}`} className="w-full h-full object-cover hover:brightness-95 transition-all" />
               {i === 3 && (
                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
@@ -441,7 +444,10 @@ export default function ListingDetail() {
                   </div>
                 </div>
 
-                <button className="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] transition-all text-white font-bold py-3.5 rounded-xl shadow-md text-sm">
+                <button
+                  onClick={handleRequestBooking}
+                  className="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] transition-all text-white font-bold py-3.5 rounded-xl shadow-md text-sm"
+                >
                   Request to book
                 </button>
                 <p className="text-center text-xs text-gray-400">You won't be charged yet. Landlord will confirm availability.</p>
@@ -458,18 +464,9 @@ export default function ListingDetail() {
                     rows={3}
                     className="w-full border border-gray-200 rounded-xl px-3 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
                   />
-                  {messageSent ? (
-                    <div className="w-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold text-sm py-3 rounded-xl text-center flex items-center justify-center gap-2">
-                      <svg viewBox="0 0 20 20" className="w-4 h-4 fill-emerald-600" aria-hidden="true">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4z" clipRule="evenodd" />
-                      </svg>
-                      Message sent!
-                    </div>
-                  ) : (
-                    <button type="submit" className="w-full border-2 border-blue-600 text-blue-600 font-semibold py-2.5 rounded-xl hover:bg-blue-50 transition-colors text-sm">
-                      Send message
-                    </button>
-                  )}
+                  <button type="submit" className="w-full border-2 border-blue-600 text-blue-600 font-semibold py-2.5 rounded-xl hover:bg-blue-50 transition-colors text-sm">
+                    Send message
+                  </button>
                 </form>
               </div>
 
@@ -523,6 +520,64 @@ export default function ListingDetail() {
         </div>
       )}
 
+      {confirmation && (
+        <div
+          className="fixed inset-0 z-[110] bg-gray-950/50 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirmation-title"
+          onClick={() => setConfirmation(null)}
+        >
+          <div
+            className="w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-gray-100 p-6 text-center"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 flex items-center justify-center">
+              <svg viewBox="0 0 24 24" className="w-7 h-7 fill-none stroke-emerald-600" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m5 12 4 4L19 6" />
+              </svg>
+            </div>
+            <h2 id="confirmation-title" className="text-xl font-bold text-gray-900 mt-4">
+              {confirmation === "booking" ? "Booking request sent" : "Message sent"}
+            </h2>
+            <p className="text-sm text-gray-500 leading-relaxed mt-2">
+              {confirmation === "booking"
+                ? "Marco has received your request and will confirm the listing's availability."
+                : "Your message was delivered to Marco. You'll be notified when he replies."}
+            </p>
+
+            {confirmation === "booking" && (
+              <div className="mt-5 rounded-2xl bg-blue-50 border border-blue-100 px-4 py-3 text-left">
+                <p className="text-xs font-semibold uppercase tracking-wide text-blue-500">Request summary</p>
+                <div className="flex items-center justify-between gap-3 mt-2 text-sm">
+                  <span className="text-gray-500">Move-in</span>
+                  <span className="font-semibold text-gray-900">{moveIn || "To be confirmed"}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3 mt-1.5 text-sm">
+                  <span className="text-gray-500">Lease duration</span>
+                  <span className="font-semibold text-gray-900">{months} month{months > 1 ? "s" : ""}</span>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3 mt-6">
+              <button
+                onClick={() => setConfirmation(null)}
+                className="border border-gray-200 text-gray-700 font-semibold py-3 rounded-xl hover:bg-gray-50 transition-colors text-sm"
+              >
+                Done
+              </button>
+              <button
+                onClick={() => navigate("/messages")}
+                className="bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 transition-colors text-sm"
+              >
+                View messages
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── Mobile sticky booking bar ── */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-5 py-4 flex items-center justify-between gap-4 shadow-xl z-50">
         <div>
@@ -533,7 +588,10 @@ export default function ListingDetail() {
             <span className="ml-1">4.97 (52)</span>
           </div>
         </div>
-        <button className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl text-sm transition-colors">
+        <button
+          onClick={handleRequestBooking}
+          className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl text-sm transition-colors"
+        >
           Request to book
         </button>
       </div>

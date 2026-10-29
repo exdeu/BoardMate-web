@@ -207,7 +207,7 @@ export default function AddListing() {
 
       {/* Header */}
       <header className="sticky top-0 z-40 bg-white border-b border-gray-100 shadow-sm">
-        <div className="max-w-2xl mx-auto px-5 h-14 flex items-center justify-between">
+        <div className="max-w-2xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between">
           <button onClick={() => step > 0 ? setStep(step - 1) : navigate(-1 as any)} className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors">
             <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current" aria-hidden="true">
               <path fillRule="evenodd" d="M9.707 16.707a1 1 0 0 1-1.414 0l-6-6a1 1 0 0 1 0-1.414l6-6a1 1 0 0 1 1.414 1.414L5.414 9H17a1 1 0 1 1 0 2H5.414l4.293 4.293a1 1 0 0 1 0 1.414z" clipRule="evenodd" />
@@ -224,7 +224,7 @@ export default function AddListing() {
         </div>
 
         {/* Step pills */}
-        <div className="max-w-2xl mx-auto px-5 py-2 flex gap-2 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
+        <div className="max-w-2xl mx-auto px-3 sm:px-5 py-2 flex gap-2 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
           {STEPS.map((s, i) => (
             <button
               key={s}
@@ -242,7 +242,7 @@ export default function AddListing() {
         </div>
       </header>
 
-      <div className="max-w-2xl mx-auto px-5 py-6 space-y-6">
+      <div className="max-w-2xl mx-auto px-3 sm:px-5 py-5 sm:py-6 space-y-6">
 
         {/* ── Step 0: Property type ── */}
         {step === 0 && (
@@ -319,7 +319,7 @@ export default function AddListing() {
                 </div>
               </div>
 
-              <div className="p-4 grid grid-cols-3 gap-4">
+              <div className="p-4 grid grid-cols-1 min-[380px]:grid-cols-3 gap-4">
                 {[
                   { label: "Bedrooms", value: bedrooms, set: setBedrooms },
                   { label: "Bathrooms", value: bathrooms, set: setBathrooms },
@@ -387,7 +387,7 @@ export default function AddListing() {
                 </div>
               </div>
 
-              <div className="p-4 grid grid-cols-3 gap-4">
+              <div className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {[
                   { label: "Security deposit", sub: "months", value: deposit, set: setDeposit },
                   { label: "Advance rent", sub: "months", value: advance, set: setAdvance },

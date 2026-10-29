@@ -64,15 +64,15 @@ export default function BottomNav() {
   const { pathname } = useLocation();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-[2000] bg-white border-t border-gray-200">
-      <div className="flex items-stretch h-16">
+    <nav className="fixed bottom-0 left-0 right-0 z-[2000] bg-white border-t border-gray-200 pb-[env(safe-area-inset-bottom)]">
+      <div className="flex items-stretch h-16 min-w-0">
         {NAV_ITEMS.map((item) => {
           const active = pathname === item.path;
           return (
             <button
               key={item.path}
               onClick={() => navigate(item.path)}
-              className={`flex-1 flex flex-col items-center justify-center gap-1 transition-colors group relative
+              className={`min-w-0 flex-1 flex flex-col items-center justify-center gap-1 px-0.5 transition-colors group relative
                 ${active ? "text-blue-600" : "text-gray-400 hover:text-blue-600"}`}
             >
               {item.avatar ? (
@@ -89,7 +89,7 @@ export default function BottomNav() {
                   {item.badge}
                 </span>
               )}
-              <span className={`text-[10px] font-medium ${active ? "text-blue-600" : ""}`}>
+              <span className={`w-full truncate text-center text-[9px] sm:text-[10px] font-medium ${active ? "text-blue-600" : ""}`}>
                 {item.label}
               </span>
             </button>

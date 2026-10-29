@@ -39,7 +39,7 @@ export default function BookingConfirmation() {
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-100">
-        <div className="max-w-6xl mx-auto h-16 px-5 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto h-16 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4">
           <button
             onClick={() => navigate(-1 as any)}
             className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors"
@@ -47,7 +47,7 @@ export default function BookingConfirmation() {
             <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current" aria-hidden="true">
               <path fillRule="evenodd" d="M9.707 16.707a1 1 0 0 1-1.414 0l-6-6a1 1 0 0 1 0-1.414l6-6a1 1 0 0 1 1.414 1.414L5.414 9H17a1 1 0 1 1 0 2H5.414l4.293 4.293a1 1 0 0 1 0 1.414z" clipRule="evenodd" />
             </svg>
-            Back
+            <span className="hidden sm:inline">Back</span>
           </button>
           <div className="text-center">
             <p className="font-bold text-gray-900">Transaction confirmation</p>
@@ -57,12 +57,13 @@ export default function BookingConfirmation() {
             onClick={() => navigate("/messages")}
             className="text-sm font-semibold text-blue-600 hover:text-blue-700"
           >
-            Message tenant
+            <span className="hidden sm:inline">Message tenant</span>
+            <span className="sm:hidden">Message</span>
           </button>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-5 py-6 space-y-6">
+      <main className="max-w-6xl mx-auto px-3 sm:px-5 py-5 sm:py-6 space-y-5 sm:space-y-6">
         {status === "pending" && (
           <div className="rounded-2xl bg-blue-600 text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4 shadow-lg shadow-blue-600/10">
             <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">

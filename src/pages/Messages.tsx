@@ -279,7 +279,7 @@ export default function Messages() {
   }
 
   return (
-    <div className="h-screen flex flex-col bg-white pb-16">
+    <div className="h-dvh min-h-0 flex flex-col bg-white pb-16">
 
       {/* ── Top nav ── */}
       <header className="shrink-0 border-b border-gray-100 bg-white/95 backdrop-blur sticky top-0 z-40">
@@ -370,10 +370,10 @@ export default function Messages() {
         </aside>
 
         {/* Chat panel */}
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="min-w-0 flex-1 flex flex-col overflow-hidden">
 
           {/* Chat header */}
-          <div className="shrink-0 px-5 py-3.5 border-b border-gray-100 flex items-center gap-3 bg-white">
+          <div className="shrink-0 px-3 sm:px-5 py-3 border-b border-gray-100 flex items-center gap-2 sm:gap-3 bg-white">
             <div className="relative">
               <div className={`w-9 h-9 rounded-full ${thread.color} flex items-center justify-center text-white text-xs font-bold`}>
                 {thread.avatar}
@@ -414,7 +414,7 @@ export default function Messages() {
           </div>
 
           {/* Listing preview banner */}
-          <div className="shrink-0 mx-4 my-3 flex items-center gap-3 bg-blue-50 border border-blue-100 rounded-2xl px-4 py-3">
+          <div className="shrink-0 mx-3 sm:mx-4 my-2 sm:my-3 flex items-center gap-2 sm:gap-3 bg-blue-50 border border-blue-100 rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3">
             <img
               src="https://images.unsplash.com/photo-1633505765486-e404bbbec654?w=80&h=60&fit=crop&auto=format"
               alt="Listing"

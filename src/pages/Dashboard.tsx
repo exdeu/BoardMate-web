@@ -140,7 +140,7 @@ export default function Dashboard() {
   const totalOccupied = PROPERTIES.reduce((s, p) => s + p.occupied, 0);
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
+    <div className="flex h-dvh min-h-0 bg-gray-50 overflow-hidden">
 
       {/* ── Main ── */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
@@ -171,10 +171,10 @@ export default function Dashboard() {
         </header>
 
         {/* Scrollable content */}
-        <main className="flex-1 overflow-y-auto p-5 space-y-6">
+        <main className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5 pb-24 space-y-4 sm:space-y-6">
 
           {/* ── Stat cards ── */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <StatCard icon="💰" label="Monthly revenue"     value={`₱${(totalRevenue / 1000).toFixed(0)}k`} sub="↑ ₱17k vs last month"         trend="8.9%"  trendUp={true}  />
             <StatCard icon="🏠" label="Total units"         value={`${totalUnits}`}                          sub={`${totalOccupied} occupied, ${totalUnits - totalOccupied} vacant`} trend="2 new" trendUp={true}  />
             <StatCard icon="📋" label="Active bookings"     value="38"                                        sub="3 leases expiring this month"   trend="12.5%" trendUp={true}  />
