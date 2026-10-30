@@ -12,6 +12,7 @@ import Analytics from "./pages/Analytics";
 import BookingConfirmation from "./pages/BookingConfirmation";
 import MyListings from "./pages/MyListings";
 import Notifications from "./pages/Notifications";
+import BookingDetail from "./pages/BookingDetail";
 
 export const router = createBrowserRouter([
   {
@@ -65,5 +66,9 @@ export const router = createBrowserRouter([
   {
     path: "/notifications",
     Component: Notifications,
+  },
+  {
+    path: "/booking/:id",
+    Component: BookingDetail,
   },
 ]);

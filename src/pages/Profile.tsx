@@ -127,6 +127,25 @@ export default function Profile() {
   const [notifEmail, setNotifEmail] = useState(true);
   const [notifSMS, setNotifSMS] = useState(false);
   const [notifApp, setNotifApp] = useState(true);
+  const [reviewBooking, setReviewBooking] = useState<(typeof BOOKINGS)[number] | null>(null);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewText, setReviewText] = useState("");
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
+  const [reviewedBookingIds, setReviewedBookingIds] = useState<number[]>([]);
+
+  function openReview(booking: (typeof BOOKINGS)[number]) {
+    setReviewBooking(booking);
+    setReviewRating(0);
+    setReviewText("");
+    setReviewSubmitted(false);
+  }
+
+  function submitReview(event: React.FormEvent) {
+    event.preventDefault();
+    if (!reviewBooking || reviewRating === 0) return;
+    setReviewedBookingIds((current) => [...current, reviewBooking.id]);
+    setReviewSubmitted(true);
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 pb-20">
@@ -356,14 +375,23 @@ export default function Profile() {
                     <div className="flex items-center gap-3">
                       <p className="font-bold text-gray-900">₱{b.price.toLocaleString()}<span className="text-gray-400 font-normal text-xs">/mo</span></p>
                       {b.status === "active" && (
-                        <button className="text-xs font-semibold px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors">
-                          View lease
+                        <button onClick={() => navigate(`/booking/${b.id}`)} className="text-xs font-semibold px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors">
+                          View booking
                         </button>
                       )}
                       {b.status === "completed" && (
-                        <button className="text-xs font-semibold px-4 py-2 border border-blue-600 text-blue-600 rounded-xl hover:bg-blue-50 transition-colors">
-                          Leave review
-                        </button>
+                        <>
+                          <button onClick={() => navigate(`/booking/${b.id}`)} className="text-xs font-semibold px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors">
+                            View booking
+                          </button>
+                          <button
+                            onClick={() => openReview(b)}
+                            disabled={reviewedBookingIds.includes(b.id)}
+                            className="text-xs font-semibold px-4 py-2 border border-blue-600 text-blue-600 rounded-xl hover:bg-blue-50 disabled:border-gray-200 disabled:text-gray-400 disabled:bg-gray-50 transition-colors"
+                          >
+                            {reviewedBookingIds.includes(b.id) ? "Review submitted" : "Leave review"}
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -509,6 +537,111 @@ export default function Profile() {
         )}
 
       </div>
+      {reviewBooking && (
+        <div
+          className="fixed inset-0 z-[3000] bg-gray-950/50 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="review-dialog-title"
+          onClick={() => setReviewBooking(null)}
+        >
+          <div
+            className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white rounded-3xl shadow-2xl border border-gray-100"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {reviewSubmitted ? (
+              <div className="p-7 text-center">
+                <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                  <svg viewBox="0 0 24 24" className="w-7 h-7 fill-none stroke-current" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="m5 12 4 4L19 6" />
+                  </svg>
+                </div>
+                <h2 id="review-dialog-title" className="text-xl font-bold text-gray-900 mt-4">Review submitted</h2>
+                <p className="text-sm text-gray-500 leading-relaxed mt-2">
+                  Thanks for sharing your experience. Your review will help future renters make informed decisions.
+                </p>
+                <button
+                  onClick={() => setReviewBooking(null)}
+                  className="w-full mt-6 bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 transition-colors"
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={submitReview}>
+                <div className="p-5 sm:p-6 border-b border-gray-100 flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">Completed stay</p>
+                    <h2 id="review-dialog-title" className="text-xl font-bold text-gray-900 mt-1">Leave a review</h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReviewBooking(null)}
+                    className="w-9 h-9 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center hover:bg-gray-200 hover:text-gray-800 transition-colors"
+                    aria-label="Close review dialog"
+                  >
+                    <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current" aria-hidden="true">
+                      <path fillRule="evenodd" d="M4.293 4.293a1 1 0 0 1 1.414 0L10 8.586l4.293-4.293a1 1 0 1 1 1.414 1.414L11.414 10l4.293 4.293a1 1 0 0 1-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 0 1-1.414-1.414L8.586 10 4.293 5.707a1 1 0 0 1 0-1.414Z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+                </div>
+
+                <div className="p-5 sm:p-6 space-y-5">
+                  <div className="flex items-center gap-3 rounded-2xl bg-gray-50 p-3">
+                    <img src={reviewBooking.image} alt="" className="w-16 h-14 rounded-xl object-cover shrink-0" />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-gray-900 text-sm truncate">{reviewBooking.title}</p>
+                      <p className="text-xs text-gray-500 mt-0.5">Hosted by {reviewBooking.host}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">{reviewBooking.from} — {reviewBooking.to}</p>
+                    </div>
+                  </div>
+
+                  <fieldset className="text-center">
+                    <legend className="text-sm font-semibold text-gray-900 w-full">How was your stay?</legend>
+                    <div className="flex items-center justify-center gap-2 mt-3">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setReviewRating(star)}
+                          className="p-1 hover:scale-110 transition-transform"
+                          aria-label={`Rate ${star} star${star > 1 ? "s" : ""}`}
+                        >
+                          <svg viewBox="0 0 32 32" className={`w-9 h-9 transition-colors ${star <= reviewRating ? "fill-blue-500" : "fill-gray-200 hover:fill-blue-200"}`} aria-hidden="true">
+                            <path d="M15.094 1.579l-4.124 8.885-9.86 1.27a1 1 0 0 0-.542 1.736l7.293 6.565-1.965 9.852a1 1 0 0 0 1.483 1.061L16 25.951l8.625 4.997a1 1 0 0 0 1.483-1.061l-1.965-9.852 7.293-6.565a1 1 0 0 0-.542-1.736l-9.86-1.27-4.124-8.885a1 1 0 0 0-1.814 0Z" />
+                          </svg>
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-xs text-gray-400 mt-2">
+                      {reviewRating === 0 ? "Select a rating to continue" : `${reviewRating} out of 5 stars`}
+                    </p>
+                  </fieldset>
+
+                  <label className="block">
+                    <span className="block text-sm font-semibold text-gray-900 mb-2">Share your experience</span>
+                    <textarea
+                      value={reviewText}
+                      onChange={(event) => setReviewText(event.target.value)}
+                      rows={4}
+                      placeholder="What did you like about the property, location, and host?"
+                      className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={reviewRating === 0}
+                    className="w-full bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
+                  >
+                    Submit review
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
       <BottomNav />
     </div>
   );
