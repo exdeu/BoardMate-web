@@ -409,7 +409,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-2 gap-3">
                 {[
                   { icon: "🏠", label: "Add new listing",    color: "bg-blue-50 text-blue-700 hover:bg-blue-100",    path: "/add-listing" },
-                  { icon: "🗺️", label: "View on map",        color: "bg-indigo-50 text-indigo-700 hover:bg-indigo-100", path: "/map" },
+                  { icon: "🗺️", label: "View on map",        color: "bg-indigo-50 text-indigo-700 hover:bg-indigo-100", path: "/listings?view=map" },
                   { icon: "👤", label: "Tenant profile",     color: "bg-emerald-50 text-emerald-700 hover:bg-emerald-100", path: "/profile" },
                   { icon: "📊", label: "My listings",        color: "bg-amber-50 text-amber-700 hover:bg-amber-100",  path: "/my-listings" },
                   { icon: "💬", label: "View inquiries",     color: "bg-violet-50 text-violet-700 hover:bg-violet-100", path: "/dashboard" },

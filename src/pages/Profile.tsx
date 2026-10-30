@@ -142,7 +142,7 @@ export default function Profile() {
             <span className="font-bold text-lg text-blue-600 tracking-tight">BoardMate</span>
           </button>
           <div className="flex items-center gap-3">
-            <button onClick={() => navigate("/map")} className="hidden md:flex items-center gap-1.5 text-sm text-gray-600 hover:text-blue-600 transition-colors">
+            <button onClick={() => navigate("/listings?view=map")} className="hidden md:flex items-center gap-1.5 text-sm text-gray-600 hover:text-blue-600 transition-colors">
               <svg viewBox="0 0 32 32" className="w-4 h-4 fill-current" aria-hidden="true">
                 <path d="M31.341 4.626A1 1 0 0 0 30.5 4l-9 1.5L12.5 4 1.659 5.374A1 1 0 0 0 1 6.374V28a1 1 0 0 0 1.159.986L12 27.5l9 1.5 10.841-1.374A1 1 0 0 0 33 26.626V5.374a1 1 0 0 0-.659-.748zM3 27V7.22l8 1.014V27.5L3 27zm10 .5V8.234l8 .853V27.5l-8-1zm10 1v-19.5l8-1.013V27L23 28.5z" />
               </svg>

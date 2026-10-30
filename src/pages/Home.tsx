@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import BottomNav from "../components/BottomNav";
+import MapView from "./MapView";
 
 const CATEGORIES = [
   { id: "all", label: "All", icon: "🏠" },
@@ -307,146 +308,172 @@ function ListingCard({ listing }: { listing: typeof LISTINGS[0] }) {
 }
 
 export default function Home() {
-  const navigate = useNavigate();
-  const [activeCategory, setActiveCategory] = useState("all");
-  const [searchFocused, setSearchFocused] = useState(false);
+  const [searchParams] = useSearchParams();
   const [billsToggle, setBillsToggle] = useState(false);
+  const [viewMode, setViewMode] = useState<"list" | "map">(
+    searchParams.get("view") === "map" ? "map" : "list",
+  );
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [locationFilter, setLocationFilter] = useState("all");
+  const [roomTypeFilter, setRoomTypeFilter] = useState("all");
+  const [maxBudget, setMaxBudget] = useState(0);
 
-  const filtered = activeCategory === "all"
-    ? LISTINGS
-    : LISTINGS.filter((l) => l.category === activeCategory);
+  const filtered = LISTINGS.filter((listing) => {
+    const roomTypeMatches = roomTypeFilter === "all" || listing.category === roomTypeFilter;
+    const locationMatches =
+      locationFilter === "all" ||
+      listing.location.toLowerCase().includes(locationFilter.toLowerCase());
+    const budgetMatches = maxBudget === 0 || listing.price <= maxBudget;
+    const billsMatch =
+      !billsToggle ||
+      listing.tags.some((tag) => /bills|water incl/i.test(tag));
+
+    return roomTypeMatches && locationMatches && budgetMatches && billsMatch;
+  });
+
+  function resetFilters() {
+    setLocationFilter("all");
+    setRoomTypeFilter("all");
+    setMaxBudget(0);
+    setBillsToggle(false);
+  }
 
   return (
     <div className="min-h-full bg-white">
       {/* Navbar */}
       <header className="sticky top-0 z-50 bg-white border-b border-gray-200">
         <div className="max-w-[1760px] mx-auto px-3 sm:px-6 md:px-10">
-          <div className="flex items-center justify-between h-16 sm:h-20 gap-3 sm:gap-4">
-            <BoardMateLogo />
-
-            {/* Search bar */}
-            <div
-              className={`hidden md:flex items-center border rounded-full shadow-sm hover:shadow-md transition-shadow cursor-pointer ${searchFocused ? "shadow-md ring-2 ring-blue-200" : "border-gray-200"}`}
-              onFocus={() => setSearchFocused(true)}
-              onBlur={() => setSearchFocused(false)}
+          <div className="relative h-16 sm:h-20 flex items-center justify-end gap-2 sm:gap-3">
+            <div className="absolute left-1/2 -translate-x-1/2">
+              <BoardMateLogo />
+            </div>
+            <button
+              onClick={() => setFiltersOpen((open) => !open)}
+              className={`w-10 sm:w-auto h-10 flex items-center justify-center gap-2 border rounded-xl sm:px-4 transition-colors ${filtersOpen ? "border-blue-500 bg-blue-50" : "border-gray-300 hover:border-blue-400 hover:bg-blue-50"}`}
+              aria-label="Open property filters"
             >
-              <button className="px-4 py-3 text-sm font-semibold text-gray-900 hover:bg-gray-100 rounded-full transition-colors whitespace-nowrap">
-                Any Location
-              </button>
-              <span className="w-px h-5 bg-gray-300" />
-              <button className="px-4 py-3 text-sm font-semibold text-gray-900 hover:bg-gray-100 rounded-full transition-colors whitespace-nowrap">
-                Room Type
-              </button>
-              <span className="w-px h-5 bg-gray-300" />
-              <div className="flex items-center gap-3 pl-4 pr-2">
-                <span className="text-sm text-gray-400">Budget range</span>
-                <button className="bg-blue-600 rounded-full p-2 hover:bg-blue-700 transition-colors">
-                  <svg viewBox="0 0 32 32" className="w-4 h-4 fill-white" aria-hidden="true">
-                    <path d="M13 24a11 11 0 1 0 0-22 11 11 0 0 0 0 22zm16.071 3.515l-5.656-5.656a13 13 0 1 1 1.414-1.414l5.656 5.656a1 1 0 0 1-1.414 1.414z" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            {/* Nav actions */}
-            <div className="flex items-center gap-1 shrink-0">
-              <button className="hidden md:flex items-center px-4 py-2 text-sm font-medium text-gray-700 hover:bg-blue-50 rounded-full transition-colors whitespace-nowrap">
-                List your space
-              </button>
-              <button
-                          onClick={() => navigate("/profile")}
-                className="border border-gray-300 rounded-full flex items-center gap-2 px-3 py-2 hover:shadow-md transition-shadow"
-              >
-                <svg viewBox="0 0 32 32" className="w-4 h-4 fill-gray-500" aria-hidden="true">
-                  <path d="M2 7h28v2H2zm0 8h28v2H2zm0 8h28v2H2z" />
-                </svg>
-                <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center">
-                  <svg viewBox="0 0 32 32" className="w-4 h-4 fill-white" aria-hidden="true">
-                    <path d="M16 .995C7.716.995 1 7.71 1 16c0 8.284 6.716 14.999 15 15 8.285 0 15-6.715 15-15C31 7.71 24.285.995 16 .995zm0 5.005a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 22c-3.624 0-6.837-1.575-9.07-4.082A12.963 12.963 0 0 1 3 17c0-.195.01-.388.017-.58C5.232 16.607 7.74 17 10 17s4.768-.393 6.983-.58c2.214.187 4.721.58 6.983.58s4.768-.393 6.983-.58C31.99 16.612 32 16.805 32 17a12.963 12.963 0 0 1-3.93 5.918A12.964 12.964 0 0 1 16 23z" />
-                  </svg>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          {/* Category pills */}
-          <div className="flex items-center gap-6 overflow-x-auto pb-3 pt-1" style={{ scrollbarWidth: "none" }}>
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => setActiveCategory(cat.id)}
-                className={`flex flex-col items-center gap-1.5 pb-2 border-b-2 transition-all shrink-0 ${
-                  activeCategory === cat.id
-                    ? "border-blue-600 opacity-100"
-                    : "border-transparent opacity-55 hover:opacity-90 hover:border-blue-200"
-                }`}
-              >
-                <span className="text-2xl">{cat.icon}</span>
-                <span className={`text-xs font-medium whitespace-nowrap ${activeCategory === cat.id ? "text-blue-700" : "text-gray-600"}`}>
-                  {cat.label}
-                </span>
-              </button>
-            ))}
-
-            <div className="shrink-0 ml-auto flex items-center gap-3">
-              <button className="flex items-center gap-2 border border-gray-300 rounded-xl px-4 py-2.5 hover:border-blue-400 hover:bg-blue-50 transition-colors">
                 <svg viewBox="0 0 32 32" className="w-4 h-4 fill-current text-gray-700" aria-hidden="true">
                   <path d="M7 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4A2 2 0 0 1 7 5zm18-2a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7 17a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm18-2a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4z" />
                 </svg>
-                <span className="text-sm font-medium text-gray-700 whitespace-nowrap">Filters</span>
-              </button>
+                <span className="hidden sm:inline text-sm font-medium text-gray-700 whitespace-nowrap">Filters</span>
+            </button>
 
-              <div className="flex items-center gap-2 border border-gray-300 rounded-xl px-4 py-2.5">
-                <span className="text-sm font-medium text-gray-700 whitespace-nowrap">Bills included</span>
+            <div className={`h-10 flex items-center gap-2 border rounded-xl px-2 sm:px-3 lg:px-4 transition-colors ${billsToggle ? "border-blue-400 bg-blue-50" : "border-gray-300"}`}>
+                <span className="hidden sm:inline text-sm font-medium text-gray-700 whitespace-nowrap">Bills included</span>
                 <button
                   onClick={() => setBillsToggle(!billsToggle)}
-                  className={`relative w-10 h-6 rounded-full transition-colors ${billsToggle ? "bg-blue-600" : "bg-gray-300"}`}
+                  className={`relative w-10 h-6 shrink-0 rounded-full transition-colors ${billsToggle ? "bg-blue-600" : "bg-gray-300"}`}
                   aria-pressed={billsToggle}
+                  aria-label="Show listings with bills included"
                 >
-                  <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${billsToggle ? "translate-x-5" : "translate-x-1"}`} />
+                  <span className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${billsToggle ? "translate-x-4" : "translate-x-0"}`} />
                 </button>
-              </div>
             </div>
           </div>
+          {filtersOpen && (
+            <div className="border-t border-gray-100 py-4 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-[1fr_1fr_1fr_auto] gap-3 items-end">
+              <label className="space-y-1.5">
+                <span className="block text-xs font-semibold text-gray-500">Location</span>
+                <select
+                  value={locationFilter}
+                  onChange={(event) => setLocationFilter(event.target.value)}
+                  className="w-full border border-gray-200 rounded-xl bg-white px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="all">Anywhere in Metro Manila</option>
+                  <option value="Makati">Makati</option>
+                  <option value="Taguig">Taguig</option>
+                  <option value="Quezon City">Quezon City</option>
+                  <option value="Mandaluyong">Mandaluyong</option>
+                  <option value="Pasig">Pasig</option>
+                  <option value="Caloocan">Caloocan</option>
+                  <option value="Manila">Manila</option>
+                </select>
+              </label>
+              <label className="space-y-1.5">
+                <span className="block text-xs font-semibold text-gray-500">Property type</span>
+                <select
+                  value={roomTypeFilter}
+                  onChange={(event) => setRoomTypeFilter(event.target.value)}
+                  className="w-full border border-gray-200 rounded-xl bg-white px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="all">All property types</option>
+                  {CATEGORIES.filter((category) => category.id !== "all").map((category) => (
+                    <option key={category.id} value={category.id}>{category.label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1.5">
+                <span className="block text-xs font-semibold text-gray-500">Maximum monthly rent</span>
+                <select
+                  value={maxBudget}
+                  onChange={(event) => setMaxBudget(Number(event.target.value))}
+                  className="w-full border border-gray-200 rounded-xl bg-white px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value={0}>Any budget</option>
+                  <option value={5000}>Up to ₱5,000</option>
+                  <option value={10000}>Up to ₱10,000</option>
+                  <option value={15000}>Up to ₱15,000</option>
+                  <option value={20000}>Up to ₱20,000</option>
+                  <option value={30000}>Up to ₱30,000</option>
+                </select>
+              </label>
+              <button
+                onClick={resetFilters}
+                className="h-[42px] px-4 border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:text-blue-600 hover:border-blue-300 transition-colors"
+              >
+                Reset
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
-      {/* Main */}
-      <main className="max-w-[1760px] mx-auto px-3 sm:px-6 md:px-10 py-5 sm:py-8">
-        <p className="text-sm text-gray-500 mb-6">
-          <span className="font-semibold text-gray-900">{filtered.length} spaces</span> available
-          {activeCategory !== "all" && (
-            <> in <span className="text-blue-600 font-medium">{CATEGORIES.find(c => c.id === activeCategory)?.label}</span></>
-          )}
+      <div className="max-w-[1760px] mx-auto px-3 sm:px-6 md:px-10 py-3 flex items-center justify-between gap-3 border-b border-gray-100">
+        <p className="text-sm text-gray-500">
+          <span className="font-semibold text-gray-900">{filtered.length} spaces</span> match your filters
         </p>
-
-        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 sm:gap-x-6 gap-y-7 sm:gap-y-10">
-          {filtered.map((listing) => (
-            <div key={listing.id}>
-              <ListingCard listing={listing} />
-            </div>
-          ))}
+        <div className="flex items-center bg-gray-100 rounded-xl p-1 shrink-0">
+          <button
+            onClick={() => setViewMode("list")}
+            className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${viewMode === "list" ? "bg-white text-blue-600 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
+          >
+            List
+          </button>
+          <button
+            onClick={() => setViewMode("map")}
+            className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${viewMode === "map" ? "bg-white text-blue-600 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
+          >
+            Map
+          </button>
         </div>
-
-        {filtered.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-24 text-center">
-            <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-4">
-              <span className="text-3xl">🔍</span>
-            </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">No listings found</h3>
-            <p className="text-gray-500">Try adjusting your filters or browse all categories.</p>
-          </div>
-        )}
-      </main>
-
-      <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40">
-        <button onClick={() => navigate("/map")} className="flex items-center gap-2 bg-blue-600 text-white px-5 py-3.5 rounded-full shadow-xl hover:bg-blue-700 transition-colors font-medium text-sm">
-          <svg viewBox="0 0 32 32" className="w-4 h-4 fill-white" aria-hidden="true">
-            <path d="M31.341 4.626A1 1 0 0 0 30.5 4l-9 1.5L12.5 4 1.659 5.374A1 1 0 0 0 1 6.374V28a1 1 0 0 0 1.159.986L12 27.5l9 1.5 10.841-1.374A1 1 0 0 0 33 26.626V5.374a1 1 0 0 0-.659-.748zM3 27V7.22l8 1.014V27.5L3 27zm10 .5V8.234l8 .853V27.5l-8-1zm10 1v-19.5l8-1.013V27L23 28.5z" />
-          </svg>
-          Show map
-        </button>
       </div>
+
+      {/* Search results */}
+      {viewMode === "list" ? (
+        <main className="max-w-[1760px] mx-auto px-3 sm:px-6 md:px-10 py-5 sm:py-8">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 sm:gap-x-6 gap-y-7 sm:gap-y-10">
+            {filtered.map((listing) => (
+              <div key={listing.id}>
+                <ListingCard listing={listing} />
+              </div>
+            ))}
+          </div>
+
+          {filtered.length === 0 && (
+            <div className="flex flex-col items-center justify-center py-24 text-center">
+              <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-4">
+                <span className="text-3xl">🔍</span>
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">No listings found</h3>
+              <p className="text-gray-500">Try adjusting your filters or browse all categories.</p>
+            </div>
+          )}
+        </main>
+      ) : (
+        <main className="h-[calc(100dvh-13.5rem)] min-h-[32rem] pb-16">
+          <MapView embedded listingIds={filtered.map((listing) => listing.id)} />
+        </main>
+      )}
 
       <BottomNav />
 

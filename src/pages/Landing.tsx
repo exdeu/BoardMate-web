@@ -182,7 +182,6 @@ export default function Landing() {
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-gray-600">
             <button onClick={() => navigate("/listings")} className="hover:text-blue-600 transition-colors">Browse</button>
-            <button onClick={() => navigate("/map")} className="hover:text-blue-600 transition-colors">Map</button>
             <a href="#how-it-works" className="hover:text-blue-600 transition-colors">How it works</a>
             <a href="#cities" className="hover:text-blue-600 transition-colors">Locations</a>
           </nav>
@@ -210,7 +209,6 @@ export default function Landing() {
         {menuOpen && (
           <div className="md:hidden bg-white border-t border-gray-100 px-5 py-4 space-y-3 text-sm font-medium text-gray-700">
             <button onClick={() => { navigate("/listings"); setMenuOpen(false); }} className="block w-full text-left py-2 hover:text-blue-600">Browse listings</button>
-            <button onClick={() => { navigate("/map"); setMenuOpen(false); }} className="block w-full text-left py-2 hover:text-blue-600">Map view</button>
             <div className="flex gap-2 pt-2">
               <button onClick={() => navigate("/login")} className="flex-1 py-2.5 border border-gray-300 rounded-xl text-center font-semibold hover:border-blue-400 transition-colors">Sign in</button>
               <button onClick={() => navigate("/login")} className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-center font-semibold hover:bg-blue-700 transition-colors">Get started</button>
@@ -508,7 +506,7 @@ export default function Landing() {
           {[
             {
               title: "Product",
-              links: ["Browse listings", "Map view", "How it works", "Pricing"],
+              links: ["Browse listings", "How it works", "Pricing"],
             },
             {
               title: "Renters",

@@ -301,6 +301,27 @@ function ResizeMap({ sidebarVisible }: { sidebarVisible: boolean }) {
   return null;
 }
 
+function FitVisibleListings({ listings }: { listings: typeof LISTINGS }) {
+  const map = useMap();
+  const listingKey = listings.map((listing) => listing.id).join(",");
+
+  useEffect(() => {
+    if (listings.length === 0) return;
+
+    if (listings.length === 1) {
+      map.flyTo([listings[0].lat, listings[0].lng], 14, { duration: 0.6 });
+      return;
+    }
+
+    const bounds = L.latLngBounds(
+      listings.map((listing) => [listing.lat, listing.lng] as [number, number]),
+    );
+    map.fitBounds(bounds, { padding: [60, 60], maxZoom: 14 });
+  }, [listingKey, map]);
+
+  return null;
+}
+
 function StarIcon() {
   return (
     <svg viewBox="0 0 32 32" className="w-3 h-3 fill-current inline-block" aria-hidden="true">
@@ -309,7 +330,13 @@ function StarIcon() {
   );
 }
 
-export default function MapView() {
+export default function MapView({
+  embedded = false,
+  listingIds,
+}: {
+  embedded?: boolean;
+  listingIds?: number[];
+}) {
   const navigate = useNavigate();
   const [active, setActive] = useState<number | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
@@ -317,15 +344,19 @@ export default function MapView() {
   const [sidebarVisible, setSidebarVisible] = useState(true);
   const markerRefs = useRef<Record<number, L.Marker | null>>({});
 
-  const activeListing = LISTINGS.find((l) => l.id === active) ?? null;
+  const visibleListings = listingIds
+    ? LISTINGS.filter((listing) => listingIds.includes(listing.id))
+    : LISTINGS;
+  const activeListing = visibleListings.find((l) => l.id === active) ?? null;
   const selectListing = (id: number) => {
     setActive(id);
     setSelectionRequest((request) => request + 1);
   };
 
   return (
-    <div className="h-dvh min-h-0 flex flex-col overflow-hidden pb-16">
+    <div className={`${embedded ? "h-full" : "h-dvh pb-16"} min-h-0 flex flex-col overflow-hidden`}>
       {/* Navbar */}
+      {!embedded && (
       <header className="shrink-0 bg-white border-b border-gray-200 px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4 z-[1000]">
         <button onClick={() => navigate("/listings")} className="flex items-center gap-2 shrink-0">
           <div className="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center shadow-md">
@@ -380,6 +411,7 @@ export default function MapView() {
           </button>
         </div>
       </header>
+      )}
 
       {/* Map + Sidebar */}
       <div className="flex flex-col-reverse md:flex-row flex-1 min-h-0 overflow-hidden">
@@ -388,7 +420,7 @@ export default function MapView() {
         <div className="h-[42%] md:h-auto md:w-[400px] shrink-0 overflow-y-auto overscroll-contain bg-white border-t md:border-t-0 md:border-r border-gray-200">
           <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-gray-100 flex items-center justify-between gap-3 sticky top-0 bg-white z-10">
             <p className="text-sm text-gray-500">
-              <span className="font-semibold text-gray-900">{LISTINGS.length} spaces</span> in Metro Manila
+              <span className="font-semibold text-gray-900">{visibleListings.length} spaces</span> in Metro Manila
             </p>
             <button
               onClick={() => setSidebarVisible(false)}
@@ -404,7 +436,13 @@ export default function MapView() {
           </div>
 
           <div className="divide-y divide-gray-100">
-            {LISTINGS.map((listing) => (
+            {visibleListings.length === 0 && (
+              <div className="px-5 py-10 text-center">
+                <p className="font-semibold text-gray-900 text-sm">No properties found</p>
+                <p className="text-xs text-gray-500 mt-1">Adjust or reset the filters to see more listings.</p>
+              </div>
+            )}
+            {visibleListings.map((listing) => (
               <button
                 key={listing.id}
                 onClick={() => selectListing(listing.id)}
@@ -468,6 +506,7 @@ export default function MapView() {
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
             <ResizeMap sidebarVisible={sidebarVisible} />
+            {listingIds && <FitVisibleListings listings={visibleListings} />}
 
             {activeListing && (
               <FocusActiveMarker
@@ -477,7 +516,7 @@ export default function MapView() {
               />
             )}
 
-            {LISTINGS.map((listing) => (
+            {visibleListings.map((listing) => (
               <Marker
                 key={listing.id}
                 ref={(marker) => {
@@ -579,7 +618,7 @@ export default function MapView() {
 
         </div>
       </div>
-      <BottomNav />
+      {!embedded && <BottomNav />}
     </div>
   );
 }

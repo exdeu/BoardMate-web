@@ -3,7 +3,6 @@ import Landing from "./pages/Landing";
 import Dashboard from "./pages/Dashboard";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
-import MapView from "./pages/MapView";
 import Profile from "./pages/Profile";
 import ListingDetail from "./pages/ListingDetail";
 import Messages from "./pages/Messages";
@@ -12,6 +11,7 @@ import AddListing from "./pages/AddListing";
 import Analytics from "./pages/Analytics";
 import BookingConfirmation from "./pages/BookingConfirmation";
 import MyListings from "./pages/MyListings";
+import Notifications from "./pages/Notifications";
 
 export const router = createBrowserRouter([
   {
@@ -25,10 +25,6 @@ export const router = createBrowserRouter([
   {
     path: "/login",
     Component: Login,
-  },
-  {
-    path: "/map",
-    Component: MapView,
   },
   {
     path: "/profile",
@@ -65,5 +61,9 @@ export const router = createBrowserRouter([
   {
     path: "/my-listings",
     Component: MyListings,
+  },
+  {
+    path: "/notifications",
+    Component: Notifications,
   },
 ]);

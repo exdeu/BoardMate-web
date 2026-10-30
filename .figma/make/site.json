@@ -1,5 +1,8 @@
 {
   "description": "Connects travelers with unique rental properties worldwide through an intuitive platform for easy booking and personalized stays.",
+  "icons": {
+    "icon": "/boardmate-icon.svg"
+  },
   "robots": {
     "index": false
   },

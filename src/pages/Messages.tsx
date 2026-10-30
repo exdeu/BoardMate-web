@@ -4,6 +4,18 @@ import BottomNav from "../components/BottomNav";
 
 const THREADS = [
   {
+    id: 6,
+    name: "Ana Villanueva",
+    avatar: "AV",
+    color: "bg-amber-500",
+    listing: "Clean Single Room — Boarding House",
+    lastMessage: "I sent a request for the room. I'm hoping to move in on October 15.",
+    time: "5m ago",
+    unread: 1,
+    online: true,
+    type: "owner_inquiry",
+  },
+  {
     id: 1,
     name: "Marco Reyes",
     avatar: "MR",
@@ -102,6 +114,7 @@ const BOOKING_MESSAGES = [
     type: "booking_request",
     request: {
       listing: "Modern Studio Unit near BGC",
+      location: "Bonifacio Global City, Taguig",
       moveIn: "December 1, 2026",
       duration: "6 months",
       monthly: "₱18,500",
@@ -116,6 +129,55 @@ const BOOKING_MESSAGES = [
     sender: "them",
     time: "Sep 7, 10:58 AM",
     text: "Sure! The unit is still available for December. Let me know your preferred move-in date.",
+    type: "text",
+  },
+];
+
+const OWNER_INQUIRY_MESSAGES = [
+  {
+    id: 1,
+    sender: "them",
+    time: "Sep 8, 9:12 AM",
+    text: "Hi Maria! I'm interested in your boarding house in Grace Park. Is the single room still available?",
+    type: "text",
+  },
+  {
+    id: 2,
+    sender: "me",
+    time: "Sep 8, 9:18 AM",
+    text: "Hi Ana! Yes, the room is still available. The monthly rent is ₱4,500 and includes Wi-Fi and water.",
+    type: "text",
+  },
+  {
+    id: 3,
+    sender: "them",
+    time: "Sep 8, 9:23 AM",
+    text: "That works for me. I'm employed in Monumento and would like to move in on October 15 for at least a year.",
+    type: "text",
+  },
+  {
+    id: 4,
+    sender: "them",
+    time: "Sep 8, 9:25 AM",
+    text: null,
+    type: "booking_request",
+    request: {
+      listing: "Clean Single Room — Boarding House",
+      location: "Grace Park, Caloocan",
+      moveIn: "October 15, 2026",
+      duration: "12 months",
+      monthly: "₱4,500",
+      deposit: "₱9,000",
+      advance: "₱4,500",
+      dueOnMoveIn: "₱13,500",
+      status: "pending",
+    },
+  },
+  {
+    id: 5,
+    sender: "them",
+    time: "Sep 8, 9:26 AM",
+    text: "I sent a request for the room. I'm hoping to move in on October 15. Please let me know if you need any documents from me.",
     type: "text",
   },
 ];
@@ -167,7 +229,7 @@ function BookingRequestCard({
             <svg viewBox="0 0 24 24" className="w-3 h-3 fill-none stroke-current" strokeWidth="2" aria-hidden="true">
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" />
             </svg>
-            Bonifacio Global City, Taguig
+            {request.location}
           </p>
         </div>
 
@@ -256,25 +318,36 @@ export default function Messages() {
   const navigate = useNavigate();
   const [activeThread, setActiveThread] = useState(1);
   const [input, setInput] = useState("");
-  const [messages, setMessages] = useState(BOOKING_MESSAGES);
+  const [messagesByThread, setMessagesByThread] = useState<Record<number, typeof BOOKING_MESSAGES>>({
+    1: BOOKING_MESSAGES,
+    6: OWNER_INQUIRY_MESSAGES,
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const thread = THREADS.find((t) => t.id === activeThread)!;
+  const messages = messagesByThread[activeThread] ?? BOOKING_MESSAGES;
+  const ownerInquiry = thread.type === "owner_inquiry";
 
   function sendMessage(e: React.FormEvent) {
     e.preventDefault();
     if (!input.trim()) return;
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: prev.length + 1,
-        sender: "me",
-        time: "Just now",
-        text: input.trim(),
-        type: "text",
-        request: undefined,
-      },
-    ]);
+    setMessagesByThread((previous) => {
+      const currentMessages = previous[activeThread] ?? BOOKING_MESSAGES;
+      return {
+        ...previous,
+        [activeThread]: [
+          ...currentMessages,
+          {
+            id: currentMessages.length + 1,
+            sender: "me",
+            time: "Just now",
+            text: input.trim(),
+            type: "text",
+            request: undefined,
+          },
+        ],
+      };
+    });
     setInput("");
   }
 
@@ -416,17 +489,19 @@ export default function Messages() {
           {/* Listing preview banner */}
           <div className="shrink-0 mx-3 sm:mx-4 my-2 sm:my-3 flex items-center gap-2 sm:gap-3 bg-blue-50 border border-blue-100 rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3">
             <img
-              src="https://images.unsplash.com/photo-1633505765486-e404bbbec654?w=80&h=60&fit=crop&auto=format"
+              src={ownerInquiry
+                ? "https://images.unsplash.com/photo-1721274505817-e3ccb4fc6390?w=80&h=60&fit=crop&auto=format"
+                : "https://images.unsplash.com/photo-1633505765486-e404bbbec654?w=80&h=60&fit=crop&auto=format"}
               alt="Listing"
               className="w-12 h-10 rounded-lg object-cover shrink-0"
             />
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Discussing</p>
-              <p className="text-sm font-semibold text-gray-900 truncate">Modern Studio Unit near BGC</p>
-              <p className="text-xs text-blue-600 font-medium">₱18,500 / month</p>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{ownerInquiry ? "Rental inquiry" : "Discussing"}</p>
+              <p className="text-sm font-semibold text-gray-900 truncate">{thread.listing}</p>
+              <p className="text-xs text-blue-600 font-medium">{ownerInquiry ? "₱4,500" : "₱18,500"} / month</p>
             </div>
             <button
-              onClick={() => navigate(thread.type === "payment" ? "/booking-confirmation" : "/listing/1")}
+              onClick={() => navigate(thread.type === "payment" ? "/booking-confirmation" : `/listing/${ownerInquiry ? 6 : 1}`)}
               className="shrink-0 text-xs text-blue-600 font-semibold border border-blue-300 px-3 py-1.5 rounded-full hover:bg-blue-100 transition-colors"
             >
               {thread.type === "payment" ? "Review payment" : "View"}
@@ -439,7 +514,7 @@ export default function Messages() {
             {/* Date divider */}
             <div className="flex items-center gap-3">
               <div className="flex-1 h-px bg-gray-100" />
-              <span className="text-xs text-gray-400 font-medium shrink-0">September 7, 2026</span>
+              <span className="text-xs text-gray-400 font-medium shrink-0">{ownerInquiry ? "September 8, 2026" : "September 7, 2026"}</span>
               <div className="flex-1 h-px bg-gray-100" />
             </div>
 
