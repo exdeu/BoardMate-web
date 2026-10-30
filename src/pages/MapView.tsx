@@ -354,7 +354,7 @@ export default function MapView({
   };
 
   return (
-    <div className={`${embedded ? "h-full" : "h-dvh pb-16"} min-h-0 flex flex-col overflow-hidden`}>
+    <div className={`${embedded ? "h-full" : "h-dvh pb-16"} w-full min-h-0 flex flex-col overflow-hidden`}>
       {/* Navbar */}
       {!embedded && (
       <header className="shrink-0 bg-white border-b border-gray-200 px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4 z-[1000]">
@@ -414,10 +414,10 @@ export default function MapView({
       )}
 
       {/* Map + Sidebar */}
-      <div className="flex flex-col-reverse md:flex-row flex-1 min-h-0 overflow-hidden">
+      <div className="w-full flex flex-col-reverse md:flex-row flex-1 min-h-0 overflow-hidden">
         {/* Sidebar */}
         {sidebarVisible && (
-        <div className="h-[42%] md:h-auto md:w-[400px] shrink-0 overflow-y-auto overscroll-contain bg-white border-t md:border-t-0 md:border-r border-gray-200">
+        <div className="h-[42%] md:h-auto md:w-[360px] lg:w-[400px] shrink-0 overflow-y-auto overscroll-contain bg-white border-t md:border-t-0 md:border-r border-gray-200">
           <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-gray-100 flex items-center justify-between gap-3 sticky top-0 bg-white z-10">
             <p className="text-sm text-gray-500">
               <span className="font-semibold text-gray-900">{visibleListings.length} spaces</span> in Metro Manila
@@ -494,7 +494,7 @@ export default function MapView({
         )}
 
         {/* Map */}
-        <div className={`${sidebarVisible ? "h-[58%]" : "h-full"} md:h-auto md:flex-1 shrink-0 md:shrink relative min-h-0`}>
+        <div className={`${sidebarVisible ? "h-[58%]" : "h-full"} w-full min-w-0 md:h-auto md:flex-1 shrink-0 md:shrink relative min-h-0`}>
           <MapContainer
             center={[14.5995, 120.9842]}
             zoom={12}

@@ -470,13 +470,14 @@ export default function Home() {
           )}
         </main>
       ) : (
-        <main className="h-[calc(100dvh-13.5rem)] min-h-[32rem] pb-16">
+        <main className="w-full h-[calc(100dvh-13.5rem)] min-h-[32rem] overflow-hidden">
           <MapView embedded listingIds={filtered.map((listing) => listing.id)} />
         </main>
       )}
 
       <BottomNav />
 
+      {viewMode === "list" && (
       <footer className="border-t border-gray-200 py-5 px-6 md:px-10 bg-gray-50 mt-8 pb-20">
         <div className="max-w-[1760px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-600">
           <div className="flex flex-wrap items-center gap-4">
@@ -497,6 +498,7 @@ export default function Home() {
           </div>
         </div>
       </footer>
+      )}
     </div>
   );
 }

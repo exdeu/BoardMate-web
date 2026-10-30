@@ -242,7 +242,10 @@ export default function ListingDetail() {
                   <span>· 14 listings</span>
                 </div>
               </div>
-              <button className="shrink-0 border border-blue-600 text-blue-600 text-sm font-semibold px-4 py-2 rounded-xl hover:bg-blue-50 transition-colors">
+              <button
+                onClick={() => navigate("/profile")}
+                className="shrink-0 border border-blue-600 text-blue-600 text-sm font-semibold px-4 py-2 rounded-xl hover:bg-blue-50 transition-colors"
+              >
                 View profile
               </button>
             </div>
