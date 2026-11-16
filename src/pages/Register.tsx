@@ -51,10 +51,13 @@ export default function Register() {
   // Step 2 — role
   const [role, setRole] = useState<"renter" | "landlord" | "">("");
 
-  // Step 3 — verify (OTP mock)
+  // Step 3 — verify (OTP)
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [otpSent, setOtpSent] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [devCode, setDevCode] = useState<string | null>(null);
 
   function otpChange(i: number, val: string) {
     if (!/^\d*$/.test(val)) return;
@@ -74,14 +77,57 @@ export default function Register() {
     return true;
   }
 
-  function handleNext() {
-    if (step === 2) setOtpSent(true);
+  async function sendOtp() {
+    setSendingOtp(true);
+    setOtpError(null);
+    try {
+      const { api } = await import("../lib/api");
+      const res = await api.sendOtp(phone, "register");
+      setOtpSent(true);
+      setDevCode(res.devCode ?? null);
+    } catch (e) {
+      setOtpError(e instanceof Error ? e.message : "Failed to send OTP");
+    } finally {
+      setSendingOtp(false);
+    }
+  }
+
+  async function handleNext() {
+    if (step === 2) {
+      setStep(3);
+      void sendOtp();
+      return;
+    }
     setStep((s) => s + 1);
   }
 
-  function handleVerify() {
+  async function handleVerify() {
+    const code = otp.join("");
+    if (code.length < 6) return;
     setVerifying(true);
-    setTimeout(() => { setVerifying(false); setDone(true); }, 1500);
+    setOtpError(null);
+    try {
+      const { api } = await import("../lib/api");
+      const res = await api.register({
+        email,
+        password,
+        firstName,
+        lastName,
+        phone,
+        birthday: birthday ? new Date(birthday).toISOString() : null,
+        province,
+        gender,
+        role: role || "renter",
+        otpCode: code,
+      });
+      localStorage.setItem("token", res.token);
+      localStorage.setItem("user", JSON.stringify(res.user));
+      setDone(true);
+    } catch (e) {
+      setOtpError(e instanceof Error ? e.message : "Verification/registration failed");
+    } finally {
+      setVerifying(false);
+    }
   }
 
   if (done) {
@@ -319,7 +365,8 @@ export default function Register() {
                 <div>
                   <h2 className="text-xl font-bold text-gray-900">Verify your number</h2>
                   <p className="text-gray-500 text-sm mt-0.5">
-                    We sent a 6-digit code to <span className="font-semibold text-gray-700">{phone ? `+63 ${phone}` : "your phone"}</span>
+                    {sendingOtp ? "Sending code..." : otpSent ? "We sent a 6-digit code to " : "Enter a 6-digit code for "}
+                    <span className="font-semibold text-gray-700">{phone ? `+63 ${phone}` : "your phone"}</span>
                   </p>
                 </div>
 
@@ -339,13 +386,19 @@ export default function Register() {
                   ))}
                 </div>
 
+                {otpError && <p className="text-center text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{otpError}</p>}
+                {devCode && <p className="text-center text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Dev OTP: <span className="font-mono font-semibold">{devCode}</span></p>}
+
                 <p className="text-center text-sm text-gray-500">
-                  Didn't receive it? <button className="text-blue-600 font-medium hover:underline">Resend code</button>
+                  Didn't receive it?{" "}
+                  <button type="button" onClick={sendOtp} disabled={sendingOtp} className="text-blue-600 font-medium hover:underline disabled:text-gray-400">
+                    {sendingOtp ? "Sending..." : "Resend code"}
+                  </button>
                 </p>
 
                 <button
                   onClick={handleVerify}
-                  disabled={otp.join("").length < 6 || verifying}
+                  disabled={otp.join("").length < 6 || verifying || sendingOtp}
                   className="w-full bg-blue-600 text-white font-bold py-3.5 rounded-xl hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 transition-colors flex items-center justify-center gap-2"
                 >
                   {verifying ? (
@@ -354,10 +407,6 @@ export default function Register() {
                     <span>Verify &amp; create account</span>
                   )}
                 </button>
-
-                <p className="text-center text-xs text-gray-400">
-                  For demo, enter any 6 digits to continue.
-                </p>
               </div>
             )}
 

@@ -11,7 +11,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     if (!email || !password || (mode === "signup" && !name)) {
@@ -27,10 +27,25 @@ export default function Login() {
       return;
     }
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      if (mode === "signup") {
+        const parts = name.trim().split(/\s+/);
+        const firstName = parts[0] || "User";
+        const lastName = parts.slice(1).join(" ") || "Account";
+        const res = await (await import("../lib/api")).api.register({ email, password, firstName, lastName, role: "renter" });
+        localStorage.setItem("token", res.token);
+        localStorage.setItem("user", JSON.stringify(res.user));
+      } else {
+        const res = await (await import("../lib/api")).api.login(email, password);
+        localStorage.setItem("token", res.token);
+        localStorage.setItem("user", JSON.stringify(res.user));
+      }
       navigate("/dashboard");
-    }, 1200);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Authentication failed.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (

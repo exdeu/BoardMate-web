@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import BottomNav from "../components/BottomNav";
 import MapView from "./MapView";
+import { api, type Listing } from "../lib/api";
 
 const CATEGORIES = [
   { id: "all", label: "All", icon: "🏠" },
@@ -13,213 +14,6 @@ const CATEGORIES = [
   { id: "shared", label: "Shared Living", icon: "🤝" },
   { id: "furnished", label: "Fully Furnished", icon: "🛋️" },
   { id: "pet", label: "Pet Friendly", icon: "🐾" },
-];
-
-const LISTINGS = [
-  {
-    id: 1,
-    image: "https://images.unsplash.com/photo-1721521906533-7d763cbcd0a4?w=600&h=400&fit=crop&auto=format",
-    title: "Private Room in Quiet Boarding House",
-    location: "Makati City, Metro Manila",
-    host: "Hosted by Rosa",
-    dates: "Available now",
-    price: 8500,
-    currency: "₱",
-    period: "mo",
-    rating: 4.91,
-    reviews: 84,
-    category: "boarding",
-    verified: true,
-    favorite: false,
-    tags: ["Wi-Fi", "AC", "Water incl."],
-  },
-  {
-    id: 2,
-    image: "https://images.unsplash.com/photo-1633505765486-e404bbbec654?w=600&h=400&fit=crop&auto=format",
-    title: "Modern Studio Unit near BGC",
-    location: "Taguig, Metro Manila",
-    host: "Hosted by Marco",
-    dates: "Available Dec 1",
-    price: 18500,
-    currency: "₱",
-    period: "mo",
-    rating: 4.97,
-    reviews: 52,
-    category: "studio",
-    verified: true,
-    favorite: false,
-    tags: ["Fully Furnished", "Gym", "Parking"],
-  },
-  {
-    id: 3,
-    image: "https://images.unsplash.com/photo-1585412727339-54e4bae3bbf9?w=600&h=400&fit=crop&auto=format",
-    title: "Bright 1BR Apartment, City View",
-    location: "Quezon City, Metro Manila",
-    host: "Hosted by Diana",
-    dates: "Available now",
-    price: 14000,
-    currency: "₱",
-    period: "mo",
-    rating: 4.88,
-    reviews: 137,
-    category: "apartment",
-    verified: false,
-    favorite: false,
-    tags: ["Balcony", "Wi-Fi", "Laundry"],
-  },
-  {
-    id: 4,
-    image: "https://images.unsplash.com/photo-1785232244548-5cfe6fb60418?w=600&h=400&fit=crop&auto=format",
-    title: "Cozy Studio with Blue Accent Decor",
-    location: "Mandaluyong, Metro Manila",
-    host: "Hosted by Kevin",
-    dates: "Available Jan 15",
-    price: 12000,
-    currency: "₱",
-    period: "mo",
-    rating: 4.85,
-    reviews: 61,
-    category: "studio",
-    verified: true,
-    favorite: false,
-    tags: ["Smart TV", "AC", "Security"],
-  },
-  {
-    id: 5,
-    image: "https://images.unsplash.com/photo-1702014862053-946a122b920d?w=600&h=400&fit=crop&auto=format",
-    title: "Spacious 2BR Condo in the Heart of Ortigas",
-    location: "Pasig, Metro Manila",
-    host: "Hosted by Carla",
-    dates: "Available now",
-    price: 32000,
-    currency: "₱",
-    period: "mo",
-    rating: 4.94,
-    reviews: 29,
-    category: "condo",
-    verified: true,
-    favorite: false,
-    tags: ["Pool", "Gym", "Concierge"],
-  },
-  {
-    id: 6,
-    image: "https://images.unsplash.com/photo-1721274505817-e3ccb4fc6390?w=600&h=400&fit=crop&auto=format",
-    title: "Clean Single Room — Boarding House",
-    location: "Caloocan, Metro Manila",
-    host: "Hosted by Ben",
-    dates: "Available now",
-    price: 4500,
-    currency: "₱",
-    period: "mo",
-    rating: 4.78,
-    reviews: 209,
-    category: "boarding",
-    verified: false,
-    favorite: false,
-    tags: ["Wi-Fi", "Shared Bath", "Ref"],
-  },
-  {
-    id: 7,
-    image: "https://images.unsplash.com/photo-1774311237295-a65a4c1ff38a?w=600&h=400&fit=crop&auto=format",
-    title: "Minimalist Studio with Nature View",
-    location: "Antipolo, Rizal",
-    host: "Hosted by Lena",
-    dates: "Available now",
-    price: 9800,
-    currency: "₱",
-    period: "mo",
-    rating: 4.93,
-    reviews: 43,
-    category: "studio",
-    verified: true,
-    favorite: false,
-    tags: ["Mountain View", "AC", "Kitchen"],
-  },
-  {
-    id: 8,
-    image: "https://images.unsplash.com/photo-1636928297647-7575203ae73b?w=600&h=400&fit=crop&auto=format",
-    title: "Bed Space in All-Female Dormitory",
-    location: "Sampaloc, Manila",
-    host: "Hosted by Ate Nena",
-    dates: "Available now",
-    price: 3200,
-    currency: "₱",
-    period: "mo",
-    rating: 4.82,
-    reviews: 315,
-    category: "bedspace",
-    verified: true,
-    favorite: false,
-    tags: ["Curfew 10PM", "Meals Available", "CCTV"],
-  },
-  {
-    id: 9,
-    image: "https://images.unsplash.com/photo-1702014857653-dcea938d51f0?w=600&h=400&fit=crop&auto=format",
-    title: "Pet-Friendly Studio near Eastwood",
-    location: "Libis, Quezon City",
-    host: "Hosted by Jake",
-    dates: "Available Dec 15",
-    price: 15500,
-    currency: "₱",
-    period: "mo",
-    rating: 4.9,
-    reviews: 71,
-    category: "pet",
-    verified: true,
-    favorite: false,
-    tags: ["Pet OK", "Wi-Fi", "Park Nearby"],
-  },
-  {
-    id: 10,
-    image: "https://images.unsplash.com/photo-1663642956792-f559d1108c2c?w=600&h=400&fit=crop&auto=format",
-    title: "Shared Living Space — 3 Roommates",
-    location: "Pasay, Metro Manila",
-    host: "Hosted by Mia",
-    dates: "Available now",
-    price: 6000,
-    currency: "₱",
-    period: "mo",
-    rating: 4.75,
-    reviews: 58,
-    category: "shared",
-    verified: false,
-    favorite: false,
-    tags: ["Bills Incl.", "Wi-Fi", "Common Area"],
-  },
-  {
-    id: 11,
-    image: "https://images.unsplash.com/photo-1585128792103-0b591f96512e?w=600&h=400&fit=crop&auto=format",
-    title: "Fully Furnished Executive Room",
-    location: "Alabang, Muntinlupa",
-    host: "Hosted by Trish",
-    dates: "Available Jan 1",
-    price: 22000,
-    currency: "₱",
-    period: "mo",
-    rating: 4.96,
-    reviews: 18,
-    category: "furnished",
-    verified: true,
-    favorite: false,
-    tags: ["Fully Furnished", "Parking", "Security"],
-  },
-  {
-    id: 12,
-    image: "https://images.unsplash.com/photo-1721739232537-c66523d1c14d?w=600&h=400&fit=crop&auto=format",
-    title: "Affordable Room Near UST & DLSU",
-    location: "Ermita, Manila",
-    host: "Hosted by Mang Boy",
-    dates: "Available now",
-    price: 3800,
-    currency: "₱",
-    period: "mo",
-    rating: 4.71,
-    reviews: 422,
-    category: "boarding",
-    verified: false,
-    favorite: false,
-    tags: ["Students OK", "Wi-Fi", "Near Transit"],
-  },
 ];
 
 function StarIcon() {
@@ -251,16 +45,18 @@ function BoardMateLogo({ onClick }: { onClick?: () => void }) {
   );
 }
 
-function ListingCard({ listing }: { listing: typeof LISTINGS[0] }) {
+function ListingCard({ listing }: { listing: Listing }) {
   const navigate = useNavigate();
-  const [favorited, setFavorited] = useState(listing.favorite);
+  const [favorited, setFavorited] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const image = listing.photos?.[0] ?? "https://images.unsplash.com/photo-1721521906533-7d763cbcd0a4?w=600&h=400&fit=crop&auto=format";
+  const tags = listing.tags ?? [];
 
   return (
     <div className="group cursor-pointer" onClick={() => navigate(`/listing/${listing.id}`)}>
       <div className="relative rounded-2xl overflow-hidden aspect-square bg-blue-50 mb-3">
         <img
-          src={listing.image}
+          src={image}
           alt={listing.title}
           onLoad={() => setImgLoaded(true)}
           className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${imgLoaded ? "opacity-100" : "opacity-0"}`}
@@ -286,21 +82,21 @@ function ListingCard({ listing }: { listing: typeof LISTINGS[0] }) {
           <p className="font-semibold text-gray-900 text-sm leading-snug line-clamp-2">{listing.title}</p>
           <span className="flex items-center gap-0.5 text-gray-900 text-sm ml-1 shrink-0">
             <StarIcon />
-            {listing.rating}
+            {listing.rating ?? 0}
           </span>
         </div>
         <p className="text-gray-500 text-sm">{listing.location}</p>
-        <p className="text-gray-400 text-sm">{listing.dates}</p>
+        <p className="text-gray-400 text-sm">{listing.availability ?? "Available"}</p>
         <div className="flex flex-wrap gap-1 pt-0.5">
-          {listing.tags.slice(0, 2).map((tag) => (
+          {tags.slice(0, 2).map((tag) => (
             <span key={tag} className="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-medium border border-blue-100">
               {tag}
             </span>
           ))}
         </div>
         <p className="text-gray-900 text-sm pt-0.5">
-          <span className="font-bold">{listing.currency}{listing.price.toLocaleString()}</span>
-          <span className="text-gray-500"> / {listing.period}</span>
+          <span className="font-bold">{listing.currency ?? "₱"}{Number(listing.price ?? 0).toLocaleString()}</span>
+          <span className="text-gray-500"> / {listing.period ?? "mo"}</span>
         </p>
       </div>
     </div>
@@ -309,6 +105,9 @@ function ListingCard({ listing }: { listing: typeof LISTINGS[0] }) {
 
 export default function Home() {
   const [searchParams] = useSearchParams();
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [billsToggle, setBillsToggle] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "map">(
     searchParams.get("view") === "map" ? "map" : "list",
@@ -318,15 +117,27 @@ export default function Home() {
   const [roomTypeFilter, setRoomTypeFilter] = useState("all");
   const [maxBudget, setMaxBudget] = useState(0);
 
-  const filtered = LISTINGS.filter((listing) => {
+  const searchQuery = searchParams.get("search") ?? "";
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    api.getListings(searchQuery ? { search: searchQuery } : undefined)
+      .then((data) => { if (active) { setListings(data); setError(""); } })
+      .catch((e) => { if (active) setError(e instanceof Error ? e.message : "Failed to load listings"); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [searchQuery]);
+
+  const filtered = listings.filter((listing) => {
     const roomTypeMatches = roomTypeFilter === "all" || listing.category === roomTypeFilter;
     const locationMatches =
       locationFilter === "all" ||
       listing.location.toLowerCase().includes(locationFilter.toLowerCase());
-    const budgetMatches = maxBudget === 0 || listing.price <= maxBudget;
+    const budgetMatches = maxBudget === 0 || Number(listing.price) <= maxBudget;
     const billsMatch =
       !billsToggle ||
-      listing.tags.some((tag) => /bills|water incl/i.test(tag));
+      (listing.tags ?? []).some((tag) => /bills|water incl/i.test(tag));
 
     return roomTypeMatches && locationMatches && budgetMatches && billsMatch;
   });
@@ -449,7 +260,11 @@ export default function Home() {
       </div>
 
       {/* Search results */}
-      {viewMode === "list" ? (
+      {loading ? (
+        <main className="max-w-[1760px] mx-auto px-6 md:px-10 py-16 text-center text-gray-500">Loading listings…</main>
+      ) : error ? (
+        <main className="max-w-[1760px] mx-auto px-6 md:px-10 py-16 text-center text-red-600">{error}</main>
+      ) : viewMode === "list" ? (
         <main className="max-w-[1760px] mx-auto px-3 sm:px-6 md:px-10 py-5 sm:py-8">
           <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 sm:gap-x-6 gap-y-7 sm:gap-y-10">
             {filtered.map((listing) => (
@@ -465,7 +280,7 @@ export default function Home() {
                 <span className="text-3xl">🔍</span>
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">No listings found</h3>
-              <p className="text-gray-500">Try adjusting your filters or browse all categories.</p>
+              <p className="text-gray-500">Try adjusting your filters or check the database.</p>
             </div>
           )}
         </main>
