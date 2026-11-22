@@ -24,6 +24,11 @@ export default function ListingDetail() {
   const [message, setMessage] = useState("");
   const [confirmation, setConfirmation] = useState<"booking" | "message" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [editError, setEditError] = useState("");
+  const [editForm, setEditForm] = useState({ title: "", description: "", location: "", category: "", price: "" });
 
   useEffect(() => {
     if (!id) return;
@@ -78,8 +83,76 @@ export default function ListingDetail() {
     }
   }
 
+  function startEditing() {
+    if (!listing) return;
+    setEditForm({
+      title: listing.title ?? "",
+      description: listing.description ?? "",
+      location: listing.location ?? "",
+      category: listing.category ?? "",
+      price: String(listing.price ?? 0),
+    });
+    setEditError("");
+    setSaved(false);
+    setEditing(true);
+  }
+
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!listing) return;
+    const price = Number(editForm.price);
+    if (!editForm.title.trim() || !Number.isFinite(price) || price < 0) {
+      setEditError("Please enter a title and a valid price.");
+      return;
+    }
+    setSaving(true);
+    setEditError("");
+    try {
+      await api.updateListing(listing.id, {
+        title: editForm.title.trim(),
+        description: editForm.description,
+        location: editForm.location.trim(),
+        category: editForm.category,
+        price,
+        tags: listing.tags,
+        photos: listing.photos,
+      });
+      setListing((prev) => prev ? {
+        ...prev,
+        title: editForm.title.trim(),
+        description: editForm.description,
+        location: editForm.location.trim(),
+        category: editForm.category,
+        price,
+      } : prev);
+      setSaved(true);
+      setEditing(false);
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : "Failed to save listing");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500">Loading listing…</div>;
   if (error || !listing) return <div className="min-h-screen flex items-center justify-center text-red-600 px-6 text-center">{error || "Listing not found"}</div>;
+
+  const isOwner = getStoredUser()?.id === listing.ownerId;
+
+  if (!listing.verified && !isOwner) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center px-6">
+        <div className="w-full max-w-sm bg-white rounded-3xl border border-gray-100 shadow-sm p-8 text-center space-y-4">
+          <div className="text-3xl">🔒</div>
+          <h1 className="text-xl font-bold text-gray-900">Listing not available</h1>
+          <p className="text-sm text-gray-500">This listing is still under review and is not shown to the public yet.</p>
+          <button onClick={() => navigate("/listings")} className="w-full bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 transition-colors">
+            Back to listings
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white pb-24 lg:pb-0">
@@ -87,7 +160,11 @@ export default function ListingDetail() {
         <div className="max-w-6xl mx-auto px-5 h-14 flex items-center justify-between gap-4">
           <button onClick={() => navigate("/listings")} className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors">← Back to listings</button>
           <div className="flex items-center gap-2">
-            <button onClick={() => setFavorited(!favorited)} className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-blue-600 border border-gray-200 px-3 py-1.5 rounded-full hover:border-blue-300 transition-colors">{favorited ? "Saved" : "Save"}</button>
+            {isOwner ? (
+              <button onClick={startEditing} className="text-sm font-semibold text-blue-600 hover:text-blue-700 border border-blue-200 px-3 py-1.5 rounded-full hover:bg-blue-50 transition-colors">Edit listing</button>
+            ) : (
+              <button onClick={() => setFavorited(!favorited)} className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-blue-600 border border-gray-200 px-3 py-1.5 rounded-full hover:border-blue-300 transition-colors">{favorited ? "Saved" : "Save"}</button>
+            )}
           </div>
         </div>
       </header>
@@ -140,38 +217,85 @@ export default function ListingDetail() {
 
           <div className="lg:w-[360px] shrink-0">
             <div className="sticky top-20 space-y-4">
-              <div className="bg-white border border-gray-200 rounded-2xl shadow-lg p-6 space-y-5">
-                <div className="flex items-baseline justify-between">
-                  <div><span className="text-3xl font-bold text-gray-900">₱{pricePerMonth.toLocaleString()}</span><span className="text-gray-400 text-sm"> / {listing.period ?? "mo"}</span></div>
-                  <div className="flex items-center gap-1 text-sm text-gray-600"><StarIcon /> <span className="font-semibold">{listing.rating ?? 0}</span></div>
-                </div>
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Move-in date</label>
-                    <input type="date" value={moveIn} onChange={(e) => setMoveIn(e.target.value)} className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+              {isOwner ? (
+                <div className="bg-white border border-gray-200 rounded-2xl shadow-lg p-6 space-y-4">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-3xl font-bold text-gray-900">₱{pricePerMonth.toLocaleString()}</span>
+                    <span className="text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-full capitalize">{listing.status ?? "active"}</span>
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Lease duration — {months} month{months > 1 ? "s" : ""}</label>
-                    <input type="range" min={1} max={12} value={months} onChange={(e) => setMonths(Number(e.target.value))} className="w-full accent-blue-600" />
+                  {editing ? (
+                    <form onSubmit={handleSaveEdit} className="space-y-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Title</label>
+                        <input value={editForm.title} onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))} className="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Description</label>
+                        <textarea value={editForm.description} onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))} rows={4} className="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Location</label>
+                        <input value={editForm.location} onChange={(e) => setEditForm((f) => ({ ...f, location: e.target.value }))} className="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Category</label>
+                        <input value={editForm.category} onChange={(e) => setEditForm((f) => ({ ...f, category: e.target.value }))} className="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Price per month (₱)</label>
+                        <input type="number" min={0} value={editForm.price} onChange={(e) => setEditForm((f) => ({ ...f, price: e.target.value }))} className="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      </div>
+                      {editError && <p className="text-xs text-red-600">{editError}</p>}
+                      {saved && <p className="text-xs text-emerald-600">Changes saved.</p>}
+                      <div className="flex gap-2 pt-1">
+                        <button type="button" onClick={() => setEditing(false)} className="flex-1 border border-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl hover:bg-gray-50 text-sm">Cancel</button>
+                        <button type="submit" disabled={saving} className="flex-1 bg-blue-600 text-white font-semibold py-2.5 rounded-xl hover:bg-blue-700 disabled:bg-blue-300 text-sm">{saving ? "Saving…" : "Save changes"}</button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <p className="text-sm text-gray-500">This is your listing. Update the details anytime.</p>
+                      <button onClick={startEditing} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-md text-sm">Edit listing</button>
+                      {saved && <p className="text-center text-sm text-emerald-600">Changes saved.</p>}
+                    </>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="bg-white border border-gray-200 rounded-2xl shadow-lg p-6 space-y-5">
+                    <div className="flex items-baseline justify-between">
+                      <div><span className="text-3xl font-bold text-gray-900">₱{pricePerMonth.toLocaleString()}</span><span className="text-gray-400 text-sm"> / {listing.period ?? "mo"}</span></div>
+                      <div className="flex items-center gap-1 text-sm text-gray-600"><StarIcon /> <span className="font-semibold">{listing.rating ?? 0}</span></div>
+                    </div>
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Move-in date</label>
+                        <input type="date" value={moveIn} onChange={(e) => setMoveIn(e.target.value)} className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Lease duration — {months} month{months > 1 ? "s" : ""}</label>
+                        <input type="range" min={1} max={12} value={months} onChange={(e) => setMonths(Number(e.target.value))} className="w-full accent-blue-600" />
+                      </div>
+                    </div>
+                    <div className="space-y-2 border-t border-gray-100 pt-4 text-sm">
+                      <div className="flex justify-between text-gray-600"><span>₱{pricePerMonth.toLocaleString()} × {months} month{months > 1 ? "s" : ""}</span><span>₱{(pricePerMonth * months).toLocaleString()}</span></div>
+                      <div className="flex justify-between text-gray-600"><span>Security deposit (2 months)</span><span>₱{deposit.toLocaleString()}</span></div>
+                      <div className="flex justify-between text-gray-600"><span>Advance rent (1 month)</span><span>₱{advanceRent.toLocaleString()}</span></div>
+                      <div className="flex justify-between font-bold text-gray-900 border-t border-gray-100 pt-2 mt-2"><span>Due on move-in</span><span>₱{total.toLocaleString()}</span></div>
+                    </div>
+                    <button onClick={handleRequestBooking} disabled={busy} className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 active:scale-[0.98] transition-all text-white font-bold py-3.5 rounded-xl shadow-md text-sm">{busy ? "Processing…" : "Request to book"}</button>
+                    <p className="text-center text-xs text-gray-400">You won't be charged yet. Landlord will confirm availability.</p>
                   </div>
-                </div>
-                <div className="space-y-2 border-t border-gray-100 pt-4 text-sm">
-                  <div className="flex justify-between text-gray-600"><span>₱{pricePerMonth.toLocaleString()} × {months} month{months > 1 ? "s" : ""}</span><span>₱{(pricePerMonth * months).toLocaleString()}</span></div>
-                  <div className="flex justify-between text-gray-600"><span>Security deposit (2 months)</span><span>₱{deposit.toLocaleString()}</span></div>
-                  <div className="flex justify-between text-gray-600"><span>Advance rent (1 month)</span><span>₱{advanceRent.toLocaleString()}</span></div>
-                  <div className="flex justify-between font-bold text-gray-900 border-t border-gray-100 pt-2 mt-2"><span>Due on move-in</span><span>₱{total.toLocaleString()}</span></div>
-                </div>
-                <button onClick={handleRequestBooking} disabled={busy} className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 active:scale-[0.98] transition-all text-white font-bold py-3.5 rounded-xl shadow-md text-sm">{busy ? "Processing…" : "Request to book"}</button>
-                <p className="text-center text-xs text-gray-400">You won't be charged yet. Landlord will confirm availability.</p>
-              </div>
 
-              <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-5 space-y-3">
-                <h3 className="font-semibold text-gray-900 text-sm">Message owner</h3>
-                <form onSubmit={handleSendMessage} className="space-y-3">
-                  <textarea value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Hi! I'm interested in this unit. Is it still available?" rows={3} className="w-full border border-gray-200 rounded-xl px-3 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
-                  <button type="submit" disabled={busy} className="w-full border-2 border-blue-600 text-blue-600 font-semibold py-2.5 rounded-xl hover:bg-blue-50 disabled:opacity-50 transition-colors text-sm">Send message</button>
-                </form>
-              </div>
+                  <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-5 space-y-3">
+                    <h3 className="font-semibold text-gray-900 text-sm">Message owner</h3>
+                    <form onSubmit={handleSendMessage} className="space-y-3">
+                      <textarea value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Hi! I'm interested in this unit. Is it still available?" rows={3} className="w-full border border-gray-200 rounded-xl px-3 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
+                      <button type="submit" disabled={busy} className="w-full border-2 border-blue-600 text-blue-600 font-semibold py-2.5 rounded-xl hover:bg-blue-50 disabled:opacity-50 transition-colors text-sm">Send message</button>
+                    </form>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>

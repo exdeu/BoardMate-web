@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import BottomNav from "../components/BottomNav";
 import { api, getStoredUser, type NotificationItem } from "../lib/api";
+import { refreshNavCounts } from "../lib/navCounts";
 
 export default function Notifications() {
   const navigate = useNavigate();
@@ -29,11 +30,20 @@ export default function Notifications() {
 
   async function markAllRead() {
     if (!userId) return;
-    try { await api.markAllNotificationsRead(userId); await load(); } catch {}
+    try {
+      await api.markAllNotificationsRead(userId);
+      await load();
+      void refreshNavCounts();
+    } catch {}
   }
 
   async function openItem(n: NotificationItem) {
-    try { if (!n.isRead) await api.markNotificationRead(n.id); } catch {}
+    try {
+      if (!n.isRead) {
+        await api.markNotificationRead(n.id);
+        void refreshNavCounts();
+      }
+    } catch {}
     if (n.link) navigate(n.link);
   }
 

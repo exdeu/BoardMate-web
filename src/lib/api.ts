@@ -63,6 +63,9 @@ export type Listing = {
   reference?: string | null;
   tags: string[];
   photos: string[];
+  amenities?: string[];
+  rules?: string[];
+  createdAt?: string;
 };
 
 export type Booking = {
@@ -139,9 +142,14 @@ export const api = {
     return request<Listing[]>(`/listings${suffix}`);
   },
   getListing: (id: number | string) => request<Listing>(`/listings/${id}`),
+  getAdminListings: () => request<Listing[]>("/listings/admin/all"),
   getOwnerListings: (ownerId: number) => request<Listing[]>(`/listings/owner/${ownerId}`),
   createListing: (ownerId: number, data: Partial<Listing> & { title: string; description: string; location: string; category: string; price: number }) =>
     request<Listing>(`/listings?ownerId=${ownerId}`, { method: "POST", body: JSON.stringify(data) }),
+  updateListing: (id: number, data: Partial<Listing> & { title: string; description: string; location: string; category: string; price: number }) =>
+    request<void>(`/listings/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  setListingVerification: (id: number, verified: boolean) =>
+    request<Listing>(`/listings/${id}/verification`, { method: "PATCH", body: JSON.stringify({ verified }) }),
 
   getBookings: (userId?: number, role?: string) => {
     const qs = new URLSearchParams();

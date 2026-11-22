@@ -1,4 +1,6 @@
+import { useEffect, useSyncExternalStore } from "react";
 import { useNavigate, useLocation } from "react-router";
+import { getNavCountsSnapshot, refreshNavCounts, subscribeNavCounts } from "../lib/navCounts";
 
 const NAV_ITEMS = [
   {
@@ -25,7 +27,6 @@ const NAV_ITEMS = [
   {
     label: "Messages",
     path: "/messages",
-    badge: 5,
     icon: (
       <svg viewBox="0 0 24 24" className="w-5 h-5 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -35,7 +36,6 @@ const NAV_ITEMS = [
   {
     label: "Notifications",
     path: "/notifications",
-    badge: 3,
     icon: (
       <svg viewBox="0 0 24 24" className="w-5 h-5 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
@@ -63,12 +63,22 @@ const NAV_ITEMS = [
 export default function BottomNav() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const counts = useSyncExternalStore(subscribeNavCounts, getNavCountsSnapshot);
+
+  useEffect(() => {
+    void refreshNavCounts();
+  }, [pathname]);
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-[2000] bg-white border-t border-gray-200 pb-[env(safe-area-inset-bottom)]">
       <div className="flex items-stretch h-16 min-w-0">
         {NAV_ITEMS.map((item) => {
           const active = pathname === item.path;
+          const badge = item.path === "/messages"
+            ? counts.messages
+            : item.path === "/notifications"
+              ? counts.notifications
+              : 0;
           return (
             <button
               key={item.path}
@@ -85,9 +95,9 @@ export default function BottomNav() {
                   {item.icon}
                 </span>
               )}
-              {item.badge && (
-                <span className="absolute top-2 right-[calc(50%-18px)] w-4 h-4 bg-blue-600 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
-                  {item.badge}
+              {badge > 0 && (
+                <span className="absolute top-2 right-[calc(50%-18px)] min-w-4 h-4 px-1 bg-blue-600 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
+                  {badge > 99 ? "99+" : badge}
                 </span>
               )}
               <span className={`w-full truncate text-center text-[9px] sm:text-[10px] font-medium ${active ? "text-blue-600" : ""}`}>

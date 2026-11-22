@@ -27,6 +27,7 @@ export default function Login() {
       return;
     }
     setLoading(true);
+    let destination = "/dashboard";
     try {
       if (mode === "signup") {
         const parts = name.trim().split(/\s+/);
@@ -39,8 +40,9 @@ export default function Login() {
         const res = await (await import("../lib/api")).api.login(email, password);
         localStorage.setItem("token", res.token);
         localStorage.setItem("user", JSON.stringify(res.user));
+        destination = res.user.role?.toLowerCase() === "admin" ? "/admin" : "/dashboard";
       }
-      navigate("/dashboard");
+      navigate(destination);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed.");
     } finally {
