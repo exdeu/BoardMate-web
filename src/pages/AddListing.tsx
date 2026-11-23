@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import BottomNav from "../components/BottomNav";
+import LocationPicker from "../components/LocationPicker";
 import { api, getStoredUser } from "../lib/api";
+import { CITY_CENTERS, formatCoordinates, type Coordinates } from "../lib/map";
 
 const PROPERTY_TYPES = [
   { id: "boarding", label: "Boarding House", icon: "🏠" },
@@ -62,6 +64,7 @@ export default function AddListing() {
   const [city, setCity] = useState("");
   const [street, setStreet] = useState("");
   const [barangay, setBarangay] = useState("");
+  const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [floorArea, setFloorArea] = useState("");
   const [maxOccupants, setMaxOccupants] = useState(1);
   const [bedrooms, setBedrooms] = useState(1);
@@ -98,7 +101,7 @@ export default function AddListing() {
 
   function canAdvance() {
     if (step === 0) return !!propertyType;
-    if (step === 1) return title.trim() && city && street.trim();
+    if (step === 1) return !!(title.trim() && city && street.trim() && coordinates);
     if (step === 2) return amenities.length >= 1;
     if (step === 3) return !!price && Number(price) > 0;
     if (step === 4) return photos.length >= 1;
@@ -118,6 +121,8 @@ export default function AddListing() {
         title: title.trim(),
         description: description.trim(),
         location,
+        latitude: coordinates?.lat,
+        longitude: coordinates?.lng,
         category: propertyType,
         price: Number(price),
         availability: "Available now",
@@ -127,7 +132,7 @@ export default function AddListing() {
         rules: rules ? rules.split("\n").map((r) => r.trim()).filter(Boolean) : [],
         currency: "₱",
         period: "mo",
-      } as any);
+      });
       // bills/min lease/deposit not in API model directly; stored as part of description context not needed - listing created in DB
       void billLabels; void deposit; void advance; void minLease; void floorArea; void bedrooms; void bathrooms; void maxOccupants; void floor;
       setSubmitted(true);
@@ -153,7 +158,7 @@ export default function AddListing() {
           </div>
           <div className="flex gap-3">
             <button onClick={() => navigate("/my-listings")} className="flex-1 bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 transition-colors text-sm">My listings</button>
-            <button onClick={() => { setSubmitted(false); setStep(0); setPropertyType(""); setTitle(""); setDescription(""); setCity(""); setStreet(""); setBarangay(""); setAmenities([]); setPhotos([]); setPrice(""); }} className="flex-1 border border-gray-300 text-gray-700 font-semibold py-3 rounded-xl hover:bg-gray-50 transition-colors text-sm">Add another</button>
+            <button onClick={() => { setSubmitted(false); setStep(0); setPropertyType(""); setTitle(""); setDescription(""); setCity(""); setStreet(""); setBarangay(""); setCoordinates(null); setAmenities([]); setPhotos([]); setPrice(""); }} className="flex-1 border border-gray-300 text-gray-700 font-semibold py-3 rounded-xl hover:bg-gray-50 transition-colors text-sm">Add another</button>
           </div>
         </div>
         <BottomNav />
@@ -230,6 +235,23 @@ export default function AddListing() {
                   </div>
                 ))}
               </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-3 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Exact property location *</label>
+                  <p className="text-xs text-gray-500 mt-1">Pin the property itself so renters see its real position on the map.</p>
+                </div>
+                {coordinates && <span className="shrink-0 text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-100 px-2 py-1 rounded-full">Pinned</span>}
+              </div>
+              <LocationPicker
+                latitude={coordinates?.lat ?? null}
+                longitude={coordinates?.lng ?? null}
+                onChange={setCoordinates}
+                center={city ? CITY_CENTERS[city] : undefined}
+              />
+              {!coordinates && <p className="text-xs text-amber-600">Drop a pin on the map to continue.</p>}
             </div>
           </div>
         )}
@@ -338,6 +360,7 @@ export default function AddListing() {
                 { label: "Type", value: PROPERTY_TYPES.find((t) => t.id === propertyType)?.label },
                 { label: "Title", value: title },
                 { label: "Location", value: [street, barangay, city].filter(Boolean).join(", ") },
+                { label: "Map pin", value: coordinates ? formatCoordinates(coordinates) : "Not pinned" },
                 { label: "Monthly rent", value: price ? `₱${Number(price).toLocaleString()}` : "—" },
                 { label: "Amenities", value: `${amenities.length} selected` },
                 { label: "Photos", value: `${photos.length} added` },

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import LocationPicker from "../components/LocationPicker";
 import { api, getStoredUser, type Listing } from "../lib/api";
+import { getCoordinates, googleMapsUrl } from "../lib/map";
 
 function StarIcon({ filled = true }: { filled?: boolean }) {
   return (
@@ -28,7 +30,7 @@ export default function ListingDetail() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [editError, setEditError] = useState("");
-  const [editForm, setEditForm] = useState({ title: "", description: "", location: "", category: "", price: "" });
+  const [editForm, setEditForm] = useState({ title: "", description: "", location: "", category: "", price: "", latitude: null as number | null, longitude: null as number | null });
 
   useEffect(() => {
     if (!id) return;
@@ -85,12 +87,15 @@ export default function ListingDetail() {
 
   function startEditing() {
     if (!listing) return;
+    const coords = getCoordinates(listing.latitude, listing.longitude);
     setEditForm({
       title: listing.title ?? "",
       description: listing.description ?? "",
       location: listing.location ?? "",
       category: listing.category ?? "",
       price: String(listing.price ?? 0),
+      latitude: coords?.lat ?? null,
+      longitude: coords?.lng ?? null,
     });
     setEditError("");
     setSaved(false);
@@ -105,6 +110,11 @@ export default function ListingDetail() {
       setEditError("Please enter a title and a valid price.");
       return;
     }
+    const coords = getCoordinates(editForm.latitude, editForm.longitude);
+    if (!coords) {
+      setEditError("Pin the exact property location on the map before saving.");
+      return;
+    }
     setSaving(true);
     setEditError("");
     try {
@@ -112,16 +122,22 @@ export default function ListingDetail() {
         title: editForm.title.trim(),
         description: editForm.description,
         location: editForm.location.trim(),
+        latitude: coords.lat,
+        longitude: coords.lng,
         category: editForm.category,
         price,
         tags: listing.tags,
         photos: listing.photos,
+        amenities: listing.amenities,
+        rules: listing.rules,
       });
       setListing((prev) => prev ? {
         ...prev,
         title: editForm.title.trim(),
         description: editForm.description,
         location: editForm.location.trim(),
+        latitude: coords.lat,
+        longitude: coords.lng,
         category: editForm.category,
         price,
       } : prev);
@@ -138,6 +154,7 @@ export default function ListingDetail() {
   if (error || !listing) return <div className="min-h-screen flex items-center justify-center text-red-600 px-6 text-center">{error || "Listing not found"}</div>;
 
   const isOwner = getStoredUser()?.id === listing.ownerId;
+  const pinnedLocation = getCoordinates(listing.latitude, listing.longitude);
 
   if (!listing.verified && !isOwner) {
     return (
@@ -205,6 +222,22 @@ export default function ListingDetail() {
               <p className="text-gray-600 leading-relaxed text-sm whitespace-pre-line">{listing.description || "No description provided."}</p>
             </div>
 
+            {pinnedLocation && !editing && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-bold text-gray-900 text-lg">Exact location</h2>
+                  <a href={googleMapsUrl(pinnedLocation)} target="_blank" rel="noreferrer" className="text-xs font-semibold text-blue-600 hover:text-blue-700">Open in Google Maps ↗</a>
+                </div>
+                <LocationPicker readOnly latitude={pinnedLocation.lat} longitude={pinnedLocation.lng} />
+              </div>
+            )}
+
+            {!pinnedLocation && !editing && isOwner && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+                This listing has no map pin yet. Edit it to drop the property's exact location.
+              </div>
+            )}
+
             {tags.length > 0 && (
               <div className="space-y-3">
                 <h2 className="font-bold text-gray-900 text-lg">Tags</h2>
@@ -236,6 +269,14 @@ export default function ListingDetail() {
                       <div>
                         <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Location</label>
                         <input value={editForm.location} onChange={(e) => setEditForm((f) => ({ ...f, location: e.target.value }))} className="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Exact map pin *</label>
+                        <LocationPicker
+                          latitude={editForm.latitude}
+                          longitude={editForm.longitude}
+                          onChange={(coords) => setEditForm((f) => ({ ...f, latitude: coords?.lat ?? null, longitude: coords?.lng ?? null }))}
+                        />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Category</label>
