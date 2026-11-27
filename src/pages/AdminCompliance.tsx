@@ -217,7 +217,8 @@ export default function AdminCompliance() {
         .length,
       pending: evaluations.filter((item) => item.verdict === "pending").length,
       revoked: evaluations.filter((item) => item.verdict === "revoked").length,
-      rejected: evaluations.filter((item) => item.verdict === "rejected").length,
+      rejected: evaluations.filter((item) => item.verdict === "rejected")
+        .length,
     }),
     [evaluations],
   )
@@ -597,23 +598,25 @@ export default function AdminCompliance() {
                       className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                     <div className="flex gap-2 flex-wrap">
-                      {(
-                        ["all", "pending", "approved", "revoked", "rejected"] as const
-                      ).map(
-                        (option) => (
-                          <button
-                            key={option}
-                            onClick={() => setFilter(option)}
-                            className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
-                              filter === option
-                                ? "bg-blue-600 text-white"
-                                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                            }`}
-                          >
-                            {option === "all" ? "All" : VERDICT_LABELS[option]}
-                          </button>
-                        ),
-                      )}
+                      {([
+                        "all",
+                        "pending",
+                        "approved",
+                        "revoked",
+                        "rejected",
+                      ] as const).map((option) => (
+                        <button
+                          key={option}
+                          onClick={() => setFilter(option)}
+                          className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                            filter === option
+                              ? "bg-blue-600 text-white"
+                              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                          }`}
+                        >
+                          {option === "all" ? "All" : VERDICT_LABELS[option]}
+                        </button>
+                      ))}
                     </div>
                   </div>
 
@@ -664,7 +667,8 @@ export default function AdminCompliance() {
                                 </span>
                                 <span
                                   title={
-                                    VERIFICATION_META[item.verification].codeLabel
+                                    VERIFICATION_META[item.verification]
+                                      .codeLabel
                                   }
                                   className={`font-bold px-2 py-0.5 rounded-full border ${VERIFICATION_META[item.verification].badge}`}
                                 >
@@ -743,11 +747,11 @@ export default function AdminCompliance() {
                   <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 text-sm text-blue-800 leading-relaxed">
                     <p className="font-semibold">How decisions work</p>
                     <p className="mt-1">
-                      Approving shows the listing publicly. Revoking or rejecting
-                      hides it from public search and shows an issue badge to the
-                      owner. Add a note when revoking or rejecting so the owner
-                      knows what to fix. Automated checks are advisory — always
-                      inspect the evidence before deciding.
+                      Approving shows the listing publicly. Revoking or
+                      rejecting hides it from public search and shows an issue
+                      badge to the owner. Add a note when revoking or rejecting
+                      so the owner knows what to fix. Automated checks are
+                      advisory — always inspect the evidence before deciding.
                     </p>
                   </div>
                 </>
@@ -759,15 +763,23 @@ export default function AdminCompliance() {
 
       {selected && (
         <div
-          className="fixed inset-0 z-[100] flex justify-end bg-gray-950/50 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/50 p-3 backdrop-blur-sm sm:p-6"
           onClick={() => setSelectedId(null)}
         >
           <div
-            className="w-full max-w-lg h-full bg-white shadow-2xl overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Compliance inspection"
+            className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 bg-white border-b border-gray-100 px-5 py-4 flex items-center justify-between">
-              <h2 className="font-bold">Compliance inspection</h2>
+            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-6 py-4">
+              <div>
+                <h2 className="font-bold">Compliance inspection</h2>
+                <p className="text-xs text-gray-400">
+                  Review listing evidence before deciding
+                </p>
+              </div>
               <button
                 onClick={() => setSelectedId(null)}
                 className="text-sm text-gray-500 hover:text-gray-900"
@@ -775,205 +787,230 @@ export default function AdminCompliance() {
                 Close ✕
               </button>
             </div>
-            <div className="p-5 space-y-5">
-              <img
-                src={selected.listing.photos?.[0]}
-                alt=""
-                className="w-full h-48 rounded-2xl object-cover bg-gray-100"
-              />
-              <div>
-                <div className="flex items-start justify-between gap-3">
+
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+                <div className="space-y-5">
+                  <img
+                    src={selected.listing.photos?.[0]}
+                    alt=""
+                    className="h-56 w-full rounded-2xl object-cover bg-gray-100"
+                  />
                   <div>
-                    <h3 className="text-xl font-bold">
-                      {selected.listing.title}
-                    </h3>
-                    <p className="text-sm text-gray-500 mt-1">
-                      {selected.listing.ownerName} ·{" "}
-                      {selected.listing.reference ??
-                        `LIST-${selected.listing.id}`}
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className="text-xl font-bold">
+                          {selected.listing.title}
+                        </h3>
+                        <p className="text-sm text-gray-500 mt-1">
+                          {selected.listing.ownerName} ·{" "}
+                          {selected.listing.reference ??
+                            `LIST-${selected.listing.id}`}
+                        </p>
+                      </div>
+                      <div className="shrink-0 flex flex-col items-end gap-1.5">
+                        <span
+                          className={`text-xs font-bold px-2.5 py-1 rounded-full border ${VERDICT_STYLES[selected.verdict]}`}
+                        >
+                          {VERDICT_LABELS[selected.verdict]}
+                        </span>
+                        <span
+                          title={
+                            VERIFICATION_META[selected.verification].codeLabel
+                          }
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${VERIFICATION_META[selected.verification].badge}`}
+                        >
+                          Verified column:{" "}
+                          {VERIFICATION_META[selected.verification].label}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-sm text-gray-500 mt-2">
+                      {selected.listing.location}
+                    </p>
+                    <p className="text-xs text-gray-400 mt-1">
+                      Category: {selected.listing.category} · Status:{" "}
+                      {selected.listing.status}
                     </p>
                   </div>
-                  <div className="shrink-0 flex flex-col items-end gap-1.5">
-                    <span
-                      className={`text-xs font-bold px-2.5 py-1 rounded-full border ${VERDICT_STYLES[selected.verdict]}`}
-                    >
-                      {VERDICT_LABELS[selected.verdict]}
+
+                  <div className="rounded-2xl bg-gray-50 p-4 flex items-center justify-between">
+                    <span className="text-sm font-semibold">
+                      Compliance score
                     </span>
                     <span
-                      title={VERIFICATION_META[selected.verification].codeLabel}
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${VERIFICATION_META[selected.verification].badge}`}
+                      className={`text-2xl font-bold ${scoreColor(selected.score)}`}
                     >
-                      Verified column: {VERIFICATION_META[selected.verification].label}
+                      {selected.score}%
                     </span>
                   </div>
-                </div>
-                <p className="text-sm text-gray-500 mt-2">
-                  {selected.listing.location}
-                </p>
-                <p className="text-xs text-gray-400 mt-1">
-                  Category: {selected.listing.category} · Status:{" "}
-                  {selected.listing.status}
-                </p>
-              </div>
 
-              <div className="rounded-2xl bg-gray-50 p-4 flex items-center justify-between">
-                <span className="text-sm font-semibold">Compliance score</span>
-                <span
-                  className={`text-2xl font-bold ${scoreColor(selected.score)}`}
-                >
-                  {selected.score}%
-                </span>
-              </div>
-
-              {selected.listing.statusDetail && (
-                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm">
-                  <p className="font-semibold text-amber-800">
-                    Owner-visible issue note
-                  </p>
-                  <p className="text-amber-700 mt-1 whitespace-pre-line">
-                    {verificationReason(selected.listing)}
-                  </p>
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <h4 className="font-semibold">Checklist</h4>
-                {selected.checks.map((check) => (
-                  <div
-                    key={check.id}
-                    className={`rounded-xl border p-3 flex items-start gap-3 ${
-                      check.passed
-                        ? "border-emerald-100 bg-emerald-50/40"
-                        : "border-amber-100 bg-amber-50/40"
-                    }`}
-                  >
-                    <span
-                      className={`text-lg leading-none ${
-                        check.passed ? "text-emerald-600" : "text-amber-600"
-                      }`}
-                    >
-                      {check.passed ? "✓" : "!"}
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold">{check.label}</p>
-                      <p className="text-xs text-gray-500 mt-0.5">
-                        {check.detail}
+                  {selected.listing.statusDetail && (
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm">
+                      <p className="font-semibold text-amber-800">
+                        Owner-visible issue note
+                      </p>
+                      <p className="text-amber-700 mt-1 whitespace-pre-line">
+                        {verificationReason(selected.listing)}
                       </p>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  )}
 
-              <div className="space-y-2 text-sm">
-                <h4 className="font-semibold">Listing description</h4>
-                <p className="text-gray-600 whitespace-pre-line">
-                  {selected.listing.description || "No description provided."}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <h4 className="font-semibold mb-1">Amenities / tags</h4>
-                  {(
-                    selected.listing.amenities ??
-                    selected.listing.tags ??
-                    []
-                  ).join(", ") || "—"}
-                </div>
-                <div>
-                  <h4 className="font-semibold mb-1">House rules</h4>
-                  {(selected.listing.rules ?? []).join(" · ") || "—"}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-3">
-                  <h4 className="font-semibold">Uploaded documents</h4>
-                  <span className="text-xs text-gray-400">
-                    {(selected.listing.safetyProofs ?? []).length} attached
-                  </span>
-                </div>
-                {(selected.listing.safetyProofs ?? []).length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-gray-200 p-4 text-center text-xs text-gray-400">
-                    No supporting documents were uploaded for this listing.
-                  </div>
-                ) : (
                   <div className="space-y-2">
-                    {(selected.listing.safetyProofs ?? []).map(
-                      (proof, index) => {
-                        const info = documentInfo(proof)
-                        const body = (
-                          <>
-                            <span className="w-9 h-9 rounded-lg bg-red-50 text-red-600 flex items-center justify-center shrink-0">
-                              <svg
-                                viewBox="0 0 24 24"
-                                className="w-5 h-5 fill-none stroke-current"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              >
-                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                                <path d="M14 2v6h6" />
-                                <path d="M8 13h8M8 17h6" />
-                              </svg>
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-sm font-medium truncate">
-                                {info.name}
-                              </p>
-                              {info.detail && (
-                                <p className="text-xs text-gray-400">
-                                  {info.detail}
-                                </p>
-                              )}
-                            </div>
-                            {info.url && (
-                              <span className="text-xs font-semibold text-blue-600 shrink-0">
-                                Open ↗
-                              </span>
-                            )}
-                          </>
-                        )
-                        const rowClass =
-                          "flex items-center gap-3 rounded-xl border border-gray-200 p-3"
-                        return info.url ? (
-                          <a
-                            key={`${proof}-${index}`}
-                            href={info.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className={`${rowClass} hover:border-blue-300 hover:bg-blue-50/40 transition-colors`}
-                          >
-                            {body}
-                          </a>
-                        ) : (
-                          <div key={`${proof}-${index}`} className={rowClass}>
-                            {body}
-                          </div>
-                        )
-                      },
-                    )}
-                  </div>
-                )}
-                {(selected.listing.safetyConfirmations ?? []).length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span className="text-xs text-gray-400">
-                      Safety items confirmed:
-                    </span>
-                    {(selected.listing.safetyConfirmations ?? []).map((id) => (
-                      <span
-                        key={id}
-                        className="text-[11px] font-medium px-2 py-1 rounded-full bg-gray-100 text-gray-600 capitalize"
+                    <h4 className="font-semibold">Checklist</h4>
+                    {selected.checks.map((check) => (
+                      <div
+                        key={check.id}
+                        className={`rounded-xl border p-3 flex items-start gap-3 ${
+                          check.passed
+                            ? "border-emerald-100 bg-emerald-50/40"
+                            : "border-amber-100 bg-amber-50/40"
+                        }`}
                       >
-                        {id.replace(/-/g, " ")}
-                      </span>
+                        <span
+                          className={`text-lg leading-none ${
+                            check.passed ? "text-emerald-600" : "text-amber-600"
+                          }`}
+                        >
+                          {check.passed ? "✓" : "!"}
+                        </span>
+                        <div>
+                          <p className="text-sm font-semibold">{check.label}</p>
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            {check.detail}
+                          </p>
+                        </div>
+                      </div>
                     ))}
                   </div>
-                )}
+
+                  <div className="space-y-2 text-sm">
+                    <h4 className="font-semibold">Listing description</h4>
+                    <p className="text-gray-600 whitespace-pre-line">
+                      {selected.listing.description ||
+                        "No description provided."}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <h4 className="font-semibold mb-1">Amenities / tags</h4>
+                      {(
+                        selected.listing.amenities ??
+                        selected.listing.tags ??
+                        []
+                      ).join(", ") || "—"}
+                    </div>
+                    <div>
+                      <h4 className="font-semibold mb-1">House rules</h4>
+                      {(selected.listing.rules ?? []).join(" · ") || "—"}
+                    </div>
+                  </div>
+                </div>
+
+                <aside className="space-y-4">
+                  <div className="rounded-2xl border border-gray-200 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <h4 className="font-semibold">Uploaded documents</h4>
+                      <span className="text-xs text-gray-400 shrink-0">
+                        {(selected.listing.safetyProofs ?? []).length} attached
+                      </span>
+                    </div>
+                    <div className="mt-3 space-y-2">
+                      {(selected.listing.safetyProofs ?? []).length === 0 ? (
+                        <div className="rounded-xl border border-dashed border-gray-200 p-4 text-center text-xs text-gray-400">
+                          No supporting documents were uploaded for this
+                          listing.
+                        </div>
+                      ) : (
+                        (selected.listing.safetyProofs ?? []).map(
+                          (proof, index) => {
+                            const info = documentInfo(proof)
+                            const body = (
+                              <>
+                                <span className="w-9 h-9 rounded-lg bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    className="w-5 h-5 fill-none stroke-current"
+                                    strokeWidth="1.8"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  >
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                    <path d="M14 2v6h6" />
+                                    <path d="M8 13h8M8 17h6" />
+                                  </svg>
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-medium truncate">
+                                    {info.name}
+                                  </p>
+                                  {info.detail && (
+                                    <p className="text-xs text-gray-400">
+                                      {info.detail}
+                                    </p>
+                                  )}
+                                </div>
+                                {info.url && (
+                                  <span className="text-xs font-semibold text-blue-600 shrink-0">
+                                    Open ↗
+                                  </span>
+                                )}
+                              </>
+                            )
+                            const rowClass =
+                              "flex items-center gap-3 rounded-xl border border-gray-200 p-3"
+                            return info.url ? (
+                              <a
+                                key={`${proof}-${index}`}
+                                href={info.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className={`${rowClass} hover:border-blue-300 hover:bg-blue-50/40 transition-colors`}
+                              >
+                                {body}
+                              </a>
+                            ) : (
+                              <div
+                                key={`${proof}-${index}`}
+                                className={rowClass}
+                              >
+                                {body}
+                              </div>
+                            )
+                          },
+                        )
+                      )}
+                    </div>
+                    {(selected.listing.safetyConfirmations ?? []).length >
+                      0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-3">
+                        <span className="text-xs text-gray-400">
+                          Safety items confirmed:
+                        </span>
+                        {(selected.listing.safetyConfirmations ?? []).map(
+                          (id) => (
+                            <span
+                              key={id}
+                              className="text-[11px] font-medium px-2 py-1 rounded-full bg-gray-100 text-gray-600 capitalize"
+                            >
+                              {id.replace(/-/g, " ")}
+                            </span>
+                          ),
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="rounded-2xl bg-blue-50 border border-blue-100 p-4 text-xs text-blue-800 leading-relaxed">
+                    Compare these documents with the listing photos and safety
+                    checklist before recording a decision.
+                  </div>
+                </aside>
               </div>
+            </div>
 
-              {notice && <p className="text-sm text-blue-700">{notice}</p>}
-
+            <div className="shrink-0 border-t border-gray-100 bg-white px-6 py-4">
+              {notice && <p className="text-sm text-blue-700 mb-3">{notice}</p>}
               <div className="space-y-2">
                 <label
                   htmlFor="issue-note"
@@ -991,7 +1028,7 @@ export default function AdminCompliance() {
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-3 pt-2">
+              <div className="mt-3 grid grid-cols-3 gap-3">
                 <button
                   onClick={() => decide(VERIFICATION_STATUS.Verified)}
                   disabled={saving}
@@ -1007,7 +1044,9 @@ export default function AdminCompliance() {
                   Revoke
                 </button>
                 <button
-                  onClick={() => decide(VERIFICATION_STATUS.Rejected, issueNote)}
+                  onClick={() =>
+                    decide(VERIFICATION_STATUS.Rejected, issueNote)
+                  }
                   disabled={saving}
                   className="border border-red-300 text-red-700 font-semibold py-3 rounded-xl hover:bg-red-50 disabled:opacity-50 transition-colors"
                 >
