@@ -5,14 +5,14 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet"
 import L from "leaflet"
 import "leaflet/dist/leaflet.css"
 import { api, type Listing } from "../lib/api"
+import {
+  ensureDefaultMarkerIcon,
+  formatCoordinates,
+  getCoordinates,
+  type Coordinates,
+} from "../lib/map"
 
-delete (L.Icon.Default.prototype as any)._getIconUrl
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl:
-    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-})
+ensureDefaultMarkerIcon()
 
 type MapListing = {
   id: number
@@ -30,23 +30,7 @@ type MapListing = {
   lng: number
 }
 
-const FALLBACK_COORDS: Array<[number, number]> = [
-  [14.5547, 121.0244],
-  [14.5456, 121.0508],
-  [14.6515, 121.0494],
-  [14.5794, 121.0359],
-  [14.5876, 121.0614],
-  [14.6497, 120.9817],
-  [14.5882, 121.1753],
-  [14.6042, 120.9934],
-  [14.6071, 121.0742],
-  [14.5378, 121.0014],
-  [14.4195, 121.0409],
-  [14.5791, 120.9822],
-]
-
-function toMapListing(l: Listing, index: number): MapListing {
-  const coord = FALLBACK_COORDS[index % FALLBACK_COORDS.length]
+function toMapListing(l: Listing, coords: Coordinates): MapListing {
   return {
     id: l.id,
     image:
@@ -61,9 +45,15 @@ function toMapListing(l: Listing, index: number): MapListing {
     category: l.category,
     verified: !!l.verified,
     tags: l.tags ?? [],
-    lat: coord[0],
-    lng: coord[1],
+    lat: coords.lat,
+    lng: coords.lng,
   }
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (char) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] as string,
+  )
 }
 
 function createPriceIcon(
@@ -105,7 +95,7 @@ function createPriceIcon(
             expanded
               ? `<span style="width:1px;height:14px;background:${
                   active ? "rgba(255,255,255,.3)" : "#E2E8F0"
-                };"></span><span style="max-width:88px;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:600;color:${secondary};">${location}</span>`
+                };"></span><span style="max-width:88px;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:600;color:${secondary};">${escapeHtml(location)}</span>`
               : ""
           }
         </div>
@@ -204,7 +194,13 @@ export default function MapView({
     api
       .getListings()
       .then((data) => {
-        if (activeReq) setAllListings(data.map(toMapListing))
+        if (!activeReq) return
+        setAllListings(
+          data.flatMap((listing) => {
+            const coords = getCoordinates(listing.latitude, listing.longitude)
+            return coords ? [toMapListing(listing, coords)] : []
+          }),
+        )
       })
       .catch(() => {
         if (activeReq) setAllListings([])
@@ -265,7 +261,7 @@ export default function MapView({
             <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-gray-100 flex items-center justify-between gap-3 sticky top-0 bg-white z-10">
               <p className="text-sm text-gray-500">
                 <span className="font-semibold text-gray-900">
-                  {visibleListings.length} spaces
+                  {visibleListings.length} pinned spaces
                 </span>{" "}
                 in Metro Manila
               </p>
@@ -280,10 +276,11 @@ export default function MapView({
               {visibleListings.length === 0 && (
                 <div className="px-5 py-10 text-center">
                   <p className="font-semibold text-gray-900 text-sm">
-                    No properties found
+                    No pinned properties found
                   </p>
                   <p className="text-xs text-gray-500 mt-1">
-                    Try adjusting filters or check database data.
+                    Listings without an exact map pin are hidden. Owners can pin
+                    their property when editing it.
                   </p>
                 </div>
               )}
@@ -391,6 +388,9 @@ export default function MapView({
                     </p>
                     <p className="text-xs text-gray-500 mt-1">
                       {listing.address}
+                    </p>
+                    <p className="text-[10px] text-gray-400 mt-1 font-mono">
+                      {formatCoordinates({ lat: listing.lat, lng: listing.lng })}
                     </p>
                     <div className="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-gray-100">
                       <p className="text-base font-bold text-blue-600">

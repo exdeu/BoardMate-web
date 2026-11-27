@@ -68,6 +68,8 @@ export type Listing = {
   title: string
   description: string
   location: string
+  latitude?: number | null
+  longitude?: number | null
   category: string
   price: number
   currency: string
