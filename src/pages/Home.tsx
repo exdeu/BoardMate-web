@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router"
 import BottomNav from "../components/BottomNav"
 import MapView from "./MapView"
 import { api, type Listing } from "../lib/api"
+import { isPubliclyVerified } from "../lib/verification"
 
 const CATEGORIES = [
   { id: "all", label: "All", icon: "🏠" },
@@ -96,7 +97,7 @@ function ListingCard({ listing }: { listing: Listing }) {
         >
           <HeartIcon filled={favorited} />
         </button>
-        {listing.verified && (
+        {isPubliclyVerified(listing) && (
           <div className="absolute top-3 left-3 bg-blue-600 text-white text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm">
             <svg
               viewBox="0 0 20 20"
@@ -210,9 +211,9 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-full bg-white">
+    <div className="flex min-h-full flex-col bg-white">
       {/* Navbar */}
-      <header className="sticky top-0 z-50 bg-white border-b border-gray-200">
+      <header className="sticky top-0 z-50 shrink-0 bg-white border-b border-gray-200">
         <div className="max-w-[1760px] mx-auto px-3 sm:px-6 md:px-10">
           <div className="h-16 sm:h-20 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3">
             <div className="min-w-0" aria-hidden="true" />
@@ -334,7 +335,7 @@ export default function Home() {
         </div>
       </header>
 
-      <div className="max-w-[1760px] mx-auto px-3 sm:px-6 md:px-10 py-3 flex items-center justify-between gap-3 border-b border-gray-100">
+      <div className="max-w-[1760px] mx-auto px-3 sm:px-6 md:px-10 py-3 flex shrink-0 items-center justify-between gap-3 border-b border-gray-100">
         <p className="text-sm text-gray-500">
           <span className="font-semibold text-gray-900">
             {filtered.length} spaces
@@ -367,15 +368,15 @@ export default function Home() {
 
       {/* Search results */}
       {loading ? (
-        <main className="max-w-[1760px] mx-auto px-6 md:px-10 py-16 text-center text-gray-500">
+        <main className="max-w-[1760px] mx-auto flex-1 px-6 md:px-10 py-16 text-center text-gray-500">
           Loading listings…
         </main>
       ) : error ? (
-        <main className="max-w-[1760px] mx-auto px-6 md:px-10 py-16 text-center text-red-600">
+        <main className="max-w-[1760px] mx-auto flex-1 px-6 md:px-10 py-16 text-center text-red-600">
           {error}
         </main>
       ) : viewMode === "list" ? (
-        <main className="max-w-[1760px] mx-auto px-3 sm:px-6 md:px-10 py-5 sm:py-8">
+        <main className="max-w-[1760px] mx-auto w-full flex-1 px-3 sm:px-6 md:px-10 py-5 sm:py-8">
           <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 sm:gap-x-6 gap-y-7 sm:gap-y-10">
             {filtered.map((listing) => (
               <div key={listing.id}>
@@ -410,7 +411,7 @@ export default function Home() {
       <BottomNav />
 
       {viewMode === "list" && (
-        <footer className="border-t border-gray-200 py-5 px-6 md:px-10 bg-gray-50 mt-8 pb-20">
+        <footer className="mt-8 shrink-0 border-t border-gray-200 bg-gray-50 px-6 py-5 pb-20 md:px-10">
           <div className="max-w-[1760px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-600">
             <div className="flex flex-wrap items-center gap-4">
               <span className="font-semibold text-blue-600">BoardMate</span>

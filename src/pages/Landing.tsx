@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router"
 import { api, type Listing } from "../lib/api"
+import { isPubliclyVerified } from "../lib/verification"
 
 function StarIcon() {
   return (
@@ -53,7 +54,7 @@ export default function Landing() {
   }, [listings])
 
   const stats = useMemo(() => {
-    const verified = listings.filter((l) => l.verified).length
+    const verified = listings.filter(isPubliclyVerified).length
     const avgRating = listings.length
       ? listings.reduce((s, l) => s + (l.rating || 0), 0) / listings.length
       : 0
@@ -325,7 +326,7 @@ export default function Landing() {
                       alt={l.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
-                    {l.verified && (
+                    {isPubliclyVerified(l) && (
                       <div className="absolute top-3 left-3 bg-blue-600 text-white text-xs font-semibold px-2.5 py-1 rounded-full">
                         Verified
                       </div>

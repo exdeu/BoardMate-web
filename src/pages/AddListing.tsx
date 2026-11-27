@@ -4,6 +4,7 @@ import BottomNav from "../components/BottomNav"
 import LocationPicker from "../components/LocationPicker"
 import { api, getStoredUser } from "../lib/api"
 import { CITY_CENTERS, formatCoordinates, type Coordinates } from "../lib/map"
+import { isOwner } from "../lib/roles"
 
 const PROPERTY_TYPES = [
   { id: "boarding", label: "Boarding House", icon: "🏠" },
@@ -153,6 +154,10 @@ export default function AddListing() {
       navigate("/login")
       return
     }
+    if (!isOwner(user)) {
+      navigate("/listings")
+      return
+    }
     setSubmitting(true)
     setError("")
     try {
@@ -163,7 +168,7 @@ export default function AddListing() {
       const billLabels = BILL_OPTIONS.filter((b) => bills.includes(b.id)).map(
         (b) => b.label,
       )
-      await api.createListing(user.id, {
+      await api.createListing({
         title: title.trim(),
         description: description.trim(),
         location,
@@ -223,8 +228,8 @@ export default function AddListing() {
               Listing created
             </h1>
             <p className="text-gray-500 mt-2 text-sm leading-relaxed">
-              Your listing has been saved to the database and is now available
-              based on its status.
+              Your listing was saved and is pending admin review. It will appear
+              in public search after approval.
             </p>
           </div>
           <div className="flex gap-3">

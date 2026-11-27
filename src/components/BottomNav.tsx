@@ -6,6 +6,7 @@ import {
   subscribeNavCounts,
 } from "../lib/navCounts"
 import { getStoredUser } from "../lib/api"
+import { getCurrentRole } from "../lib/roles"
 
 function getProfileInitials() {
   const user = getStoredUser()
@@ -30,6 +31,23 @@ const NAV_ITEMS = [
         <rect x="14" y="3" width="7" height="7" rx="1" />
         <rect x="3" y="14" width="7" height="7" rx="1" />
         <rect x="14" y="14" width="7" height="7" rx="1" />
+      </svg>
+    ),
+  },
+  {
+    label: "Bookings",
+    path: "/bookings",
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        className="w-5 h-5 fill-none stroke-current"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M16 3v4M8 3v4M3 11h18" />
+        <path d="m9 16 2 2 4-4" />
       </svg>
     ),
   },
@@ -122,15 +140,28 @@ export default function BottomNav() {
   const { pathname } = useLocation()
   const counts = useSyncExternalStore(subscribeNavCounts, getNavCountsSnapshot)
   const profileInitials = getProfileInitials()
+  const role = getCurrentRole()
 
   useEffect(() => {
     void refreshNavCounts()
   }, [pathname])
 
+  // Guests can only browse listings, so the bottom navigation is hidden entirely.
+  if (role === "guest") return null
+
+  const ownerPaths = new Set(["/bookings", "/my-listings", "/messages", "/notifications", "/dashboard", "/profile"])
+  const customerPaths = new Set(["/listings", "/bookings", "/messages", "/notifications", "/profile"])
+  const adminPaths = new Set(["/listings", "/notifications", "/profile"])
+  const navItems = NAV_ITEMS.filter((item) => {
+    if (role === "owner") return ownerPaths.has(item.path)
+    if (role === "customer") return customerPaths.has(item.path)
+    return adminPaths.has(item.path)
+  })
+
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-[2000] bg-white border-t border-gray-200 pb-[env(safe-area-inset-bottom)]">
       <div className="flex items-stretch h-16 min-w-0">
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const active = pathname === item.path
           const badge =
             item.path === "/messages"

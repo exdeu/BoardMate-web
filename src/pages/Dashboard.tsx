@@ -8,6 +8,8 @@ import {
   type DashboardSummary,
   type Listing,
 } from "../lib/api"
+import { isOwner } from "../lib/roles"
+import { getVerification, hasVerificationIssue } from "../lib/verification"
 
 function StatCard({
   label,
@@ -39,7 +41,7 @@ function StatCard({
 export default function Dashboard() {
   const navigate = useNavigate()
   const user = getStoredUser()
-  const ownerId = user?.id
+  const ownerId = user && isOwner(user) ? user.id : null
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [listings, setListings] = useState<Listing[]>([])
   const [bookings, setBookings] = useState<Booking[]>([])
@@ -115,12 +117,14 @@ export default function Dashboard() {
               Live data from database
             </p>
           </div>
-          <button
-            onClick={() => navigate("/add-listing")}
-            className="hidden sm:flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
-          >
-            + Add listing
-          </button>
+          {ownerId !== null && (
+            <button
+              onClick={() => navigate("/add-listing")}
+              className="hidden sm:flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
+            >
+              + Add listing
+            </button>
+          )}
         </header>
 
         <main className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5 pb-24 space-y-4 sm:space-y-6">
@@ -183,11 +187,24 @@ export default function Dashboard() {
                         className="flex items-center justify-between gap-4 px-5 py-4"
                       >
                         <div className="min-w-0">
-                          <p className="font-semibold text-gray-900 truncate">
-                            {p.title}
-                          </p>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="font-semibold text-gray-900 truncate">
+                              {p.title}
+                            </p>
+                            <span
+                              className={`text-[10px] font-bold border px-2 py-0.5 rounded-full ${getVerification(p).meta.badge}`}
+                            >
+                              {getVerification(p).meta.label}
+                            </span>
+                          </div>
                           <p className="text-xs text-gray-500 mt-0.5">
                             {p.location} · {p.status}
+                            {hasVerificationIssue(p) && (
+                              <span className="text-red-600 font-semibold">
+                                {" "}
+                                · Needs attention
+                              </span>
+                            )}
                           </p>
                         </div>
                         <div className="text-right shrink-0">
@@ -263,6 +280,11 @@ export default function Dashboard() {
                         icon: "🏠",
                         label: "Add new listing",
                         path: "/add-listing",
+                      },
+                      {
+                        icon: "🏘️",
+                        label: "Browse listings",
+                        path: "/listings",
                       },
                       {
                         icon: "🗺️",

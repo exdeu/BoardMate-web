@@ -76,7 +76,8 @@ export type Listing = {
   period: string
   rating: number
   reviewsCount: number
-  verified: boolean
+  /** 0=pending, 1=verified, 2=revoked, 3=rejected. */
+  verified: number
   status: string
   availability?: string
   currentTenantName?: string | null
@@ -145,6 +146,30 @@ export type NotificationItem = {
   createdAt: string
 }
 
+export type ListingReview = {
+  id: number;
+  listingId: number;
+  listingTitle: string;
+  reviewerId: number;
+  reviewerName: string;
+  bookingId: number;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+};
+
+export type UserReview = {
+  id: number;
+  reviewedUserId: number;
+  reviewedUserName: string;
+  reviewerId: number;
+  reviewerName: string;
+  bookingId: number;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+};
+
 export type DashboardSummary = {
   totalListings: number
   activeListings: number
@@ -171,10 +196,8 @@ export const api = {
   },
   getListing: (id: number | string) => request<Listing>(`/listings/${id}`),
   getAdminListings: () => request<Listing[]>("/listings/admin/all"),
-  getOwnerListings: (ownerId: number) =>
-    request<Listing[]>(`/listings/owner/${ownerId}`),
+  getOwnerListings: (ownerId: number) => request<Listing[]>(`/listings/owner/${ownerId}`),
   createListing: (
-    ownerId: number,
     data: Partial<Listing> & {
       title: string
       description: string
@@ -183,7 +206,7 @@ export const api = {
       price: number
     },
   ) =>
-    request<Listing>(`/listings?ownerId=${ownerId}`, {
+    request<Listing>("/listings", {
       method: "POST",
       body: JSON.stringify(data),
     }),
@@ -201,10 +224,10 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(data),
     }),
-  setListingVerification: (id: number, verified: boolean) =>
+  setListingVerification: (id: number, verified: number, note?: string) =>
     request<Listing>(`/listings/${id}/verification`, {
       method: "PATCH",
-      body: JSON.stringify({ verified }),
+      body: JSON.stringify({ verified, ...(note ? { note } : {}) }),
     }),
 
   getBookings: (userId?: number, role?: string) => {
@@ -248,6 +271,16 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+
+  getListingReviews: (listingId: number | string) =>
+    request<ListingReview[]>(`/ListingReviews?listingId=${listingId}`),
+  getUserReviews: (params?: { reviewedUserId?: number; reviewerId?: number }) => {
+    const qs = new URLSearchParams()
+    if (params?.reviewedUserId) qs.set("reviewedUserId", String(params.reviewedUserId))
+    if (params?.reviewerId) qs.set("reviewerId", String(params.reviewerId))
+    const suffix = qs.toString() ? `?${qs}` : ""
+    return request<UserReview[]>(`/UserReviews${suffix}`)
+  },
 
   getNotifications: (userId: number) =>
     request<NotificationItem[]>(`/notifications?userId=${userId}`),

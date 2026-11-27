@@ -209,12 +209,14 @@ export default function Register() {
           >
             {role === "landlord" ? "Add my first listing" : "Browse listings"}
           </button>
-          <button
-            onClick={() => navigate("/dashboard")}
-            className="w-full text-sm text-gray-500 hover:text-blue-600 transition-colors"
-          >
-            Go to Dashboard instead
-          </button>
+          {role === "landlord" && (
+            <button
+              onClick={() => navigate("/dashboard")}
+              className="w-full text-sm text-gray-500 hover:text-blue-600 transition-colors"
+            >
+              Go to Dashboard instead
+            </button>
+          )}
         </div>
       </div>
     )

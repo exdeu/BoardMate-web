@@ -2,8 +2,22 @@ import { useEffect, useMemo, useState } from "react"
 import { useNavigate, useParams } from "react-router"
 import BottomNav from "../components/BottomNav"
 import LocationPicker from "../components/LocationPicker"
-import { api, getStoredUser, type Listing } from "../lib/api"
+import ReviewCard from "../components/ReviewCard"
+import {
+  api,
+  getStoredUser,
+  type Listing,
+  type ListingReview,
+} from "../lib/api"
 import { getCoordinates, googleMapsUrl } from "../lib/map"
+import { isOwner } from "../lib/roles"
+import {
+  getListingIssues,
+  getVerification,
+  hasVerificationIssue,
+  isPubliclyVerified,
+  verificationReason,
+} from "../lib/verification"
 
 function StarIcon({ filled = true }: { filled?: boolean }) {
   return (
@@ -23,6 +37,8 @@ export default function ListingDetail() {
   const [listing, setListing] = useState<Listing | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [reviews, setReviews] = useState<ListingReview[]>([])
+  const [loadingReviews, setLoadingReviews] = useState(true)
   const [activePhoto, setActivePhoto] = useState(0)
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [favorited, setFavorited] = useState(false)
@@ -70,6 +86,26 @@ export default function ListingDetail() {
     }
   }, [id])
 
+  useEffect(() => {
+    if (!id) return
+    let active = true
+    setLoadingReviews(true)
+    api
+      .getListingReviews(id)
+      .then((data) => {
+        if (active) setReviews(data)
+      })
+      .catch(() => {
+        if (active) setReviews([])
+      })
+      .finally(() => {
+        if (active) setLoadingReviews(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [id])
+
   const photos = useMemo(
     () =>
       listing?.photos?.length
@@ -90,6 +126,10 @@ export default function ListingDetail() {
     const user = getStoredUser()
     if (!user) {
       navigate("/login")
+      return
+    }
+    if (isOwner(user)) {
+      alert("Owner accounts cannot request bookings. Use a renter account.")
       return
     }
     if (!moveIn) {
@@ -222,10 +262,13 @@ export default function ListingDetail() {
       </div>
     )
 
-  const isOwner = getStoredUser()?.id === listing.ownerId
+  const currentUser = getStoredUser()
+  const ownsListing = currentUser?.id === listing.ownerId
+  const ownerRole = isOwner(currentUser)
+  const verification = getVerification(listing)
   const pinnedLocation = getCoordinates(listing.latitude, listing.longitude)
 
-  if (!listing.verified && !isOwner) {
+  if (!isPubliclyVerified(listing) && !ownsListing) {
     return (
       <div className="min-h-dvh bg-slate-50 flex items-center justify-center px-6">
         <div className="w-full max-w-sm bg-white rounded-3xl border border-gray-100 shadow-sm p-8 text-center space-y-4">
@@ -234,8 +277,9 @@ export default function ListingDetail() {
             Listing not available
           </h1>
           <p className="text-sm text-gray-500">
-            This listing is still under review and is not shown to the public
-            yet.
+            {hasVerificationIssue(listing)
+              ? `This listing is ${verification.meta.label.toLowerCase()} by admin compliance and is not shown in public search.`
+              : "This listing is still under review and is not shown to the public yet."}
           </p>
           <button
             onClick={() => navigate("/listings")}
@@ -244,6 +288,7 @@ export default function ListingDetail() {
             Back to listings
           </button>
         </div>
+        <BottomNav />
       </div>
     )
   }
@@ -259,21 +304,21 @@ export default function ListingDetail() {
             ← Back to listings
           </button>
           <div className="flex items-center gap-2">
-            {isOwner ? (
+            {ownsListing ? (
               <button
                 onClick={startEditing}
                 className="text-sm font-semibold text-blue-600 hover:text-blue-700 border border-blue-200 px-3 py-1.5 rounded-full hover:bg-blue-50 transition-colors"
               >
                 Edit listing
               </button>
-            ) : (
+            ) : !ownerRole ? (
               <button
                 onClick={() => setFavorited(!favorited)}
                 className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-blue-600 border border-gray-200 px-3 py-1.5 rounded-full hover:border-blue-300 transition-colors"
               >
                 {favorited ? "Saved" : "Save"}
               </button>
-            )}
+            ) : null}
           </div>
         </div>
       </header>
@@ -308,9 +353,15 @@ export default function ListingDetail() {
                 <span className="text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-full capitalize">
                   {listing.category}
                 </span>
-                {listing.verified && (
+                {isPubliclyVerified(listing) ? (
                   <span className="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full">
                     Verified listing
+                  </span>
+                ) : (
+                  <span
+                    className={`text-xs font-bold border px-2.5 py-1 rounded-full ${verification.meta.badge}`}
+                  >
+                    {verification.meta.label}
                   </span>
                 )}
               </div>
@@ -336,6 +387,65 @@ export default function ListingDetail() {
                 </span>
               </div>
             </div>
+
+            {ownsListing && getListingIssues(listing).length > 0 && (
+              <div
+                className={`rounded-2xl border p-5 space-y-3 ${
+                  hasVerificationIssue(listing)
+                    ? "border-red-200 bg-red-50"
+                    : "border-amber-200 bg-amber-50"
+                }`}
+              >
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-lg">⚠️</span>
+                  <h2
+                    className={`font-bold ${
+                      hasVerificationIssue(listing)
+                        ? "text-red-800"
+                        : "text-amber-800"
+                    }`}
+                  >
+                    Your listing needs attention
+                  </h2>
+                  <span
+                    className={`text-xs font-bold px-2.5 py-1 rounded-full border ${verification.meta.badge}`}
+                  >
+                    Verified column: {verification.meta.label}
+                  </span>
+                </div>
+                {hasVerificationIssue(listing) && (
+                  <p className="text-sm text-red-700 font-medium">
+                    {verificationReason(listing)}
+                  </p>
+                )}
+                <ul className="space-y-2">
+                  {getListingIssues(listing)
+                    .slice(0, 4)
+                    .map((issue) => (
+                      <li key={issue.id} className="text-sm flex items-start gap-2">
+                        <span
+                          className={
+                            issue.severity === "critical"
+                              ? "text-red-600"
+                              : "text-amber-600"
+                          }
+                        >
+                          •
+                        </span>
+                        <span>
+                          <span className="font-semibold text-gray-900">
+                            {issue.label}
+                          </span>
+                          <span className="text-gray-600">
+                            {" "}
+                            — {issue.detail}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
 
             <div className="flex items-center gap-4 py-5 border-y border-gray-100">
               <div className="w-14 h-14 rounded-full bg-blue-600 flex items-center justify-center text-white text-lg font-bold shrink-0">
@@ -372,7 +482,7 @@ export default function ListingDetail() {
               </div>
             )}
 
-            {!pinnedLocation && !editing && isOwner && (
+            {!pinnedLocation && !editing && ownsListing && (
               <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
                 This listing has no map pin yet. Edit it to drop the property's exact location.
               </div>
@@ -393,19 +503,53 @@ export default function ListingDetail() {
                 </div>
               </div>
             )}
+
+            <div className="space-y-4 border-t border-gray-100 pt-6">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-bold text-gray-900 text-lg">Reviews</h2>
+                <span className="text-xs text-gray-500 shrink-0">
+                  {reviews.length} review{reviews.length === 1 ? "" : "s"}
+                </span>
+              </div>
+              {loadingReviews ? (
+                <p className="text-sm text-gray-500">Loading reviews…</p>
+              ) : reviews.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-6 text-center text-sm text-gray-500">
+                  No reviews for this listing yet.
+                </div>
+              ) : (
+                reviews.map((review) => (
+                  <ReviewCard
+                    key={review.id}
+                    name={review.reviewerName}
+                    rating={review.rating}
+                    comment={review.comment}
+                    createdAt={review.createdAt}
+                    label="Renter"
+                  />
+                ))
+              )}
+            </div>
           </div>
 
           <div className="order-1 lg:w-[360px] shrink-0 lg:order-2">
             <div className="sticky top-20 space-y-4">
-              {isOwner ? (
+              {ownsListing ? (
                 <div className="bg-white border border-gray-200 rounded-2xl shadow-lg p-6 space-y-4">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="text-3xl font-bold text-gray-900">
                       ₱{pricePerMonth.toLocaleString()}
                     </span>
-                    <span className="text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-full capitalize">
-                      {listing.status ?? "active"}
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                      <span className="text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-full capitalize">
+                        {listing.status ?? "active"}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold border px-2 py-1 rounded-full ${verification.meta.badge}`}
+                      >
+                        {verification.meta.label}
+                      </span>
+                    </div>
                   </div>
                   {editing ? (
                     <form onSubmit={handleSaveEdit} className="space-y-3">
@@ -538,6 +682,21 @@ export default function ListingDetail() {
                       )}
                     </>
                   )}
+                </div>
+              ) : ownerRole ? (
+                <div className="bg-white border border-gray-200 rounded-2xl shadow-lg p-6 space-y-4">
+                  <div className="text-3xl">🏠</div>
+                  <h2 className="font-bold text-gray-900">Owner account</h2>
+                  <p className="text-sm text-gray-500">
+                    This listing belongs to another owner. Booking requests are
+                    available to renter accounts only.
+                  </p>
+                  <button
+                    onClick={() => navigate("/bookings")}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-md text-sm"
+                  >
+                    View your bookings
+                  </button>
                 </div>
               ) : (
                 <>
@@ -723,7 +882,7 @@ export default function ListingDetail() {
         </div>
       )}
 
-      <BottomNav />
+      {!galleryOpen && !confirmation && <BottomNav />}
     </div>
   )
 }

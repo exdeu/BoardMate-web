@@ -2,9 +2,16 @@ import { useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router"
 import BottomNav from "../components/BottomNav"
 import { api, getStoredUser, type Listing } from "../lib/api"
+import { isOwner } from "../lib/roles"
+import {
+  getListingIssues,
+  getVerification,
+  hasVerificationIssue,
+  verificationReason,
+} from "../lib/verification"
 
 type ListingStatus = "pending" | "renting" | "vacant" | "active"
-type Filter = "all" | "pending" | "renting" | "vacant"
+type Filter = "all" | "pending" | "renting" | "vacant" | "issues"
 
 const STATUS_STYLES: Record<string, string> = {
   pending: "bg-amber-50 text-amber-700 border-amber-200",
@@ -15,6 +22,8 @@ const STATUS_STYLES: Record<string, string> = {
 
 export default function MyListings() {
   const navigate = useNavigate()
+  const user = getStoredUser()
+  const ownerId = user && isOwner(user) ? user.id : null
   const [listings, setListings] = useState<Listing[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
@@ -22,8 +31,11 @@ export default function MyListings() {
   const [query, setQuery] = useState("")
 
   useEffect(() => {
-    const user = getStoredUser()
-    const ownerId = user?.id ?? 1
+    if (ownerId === null) {
+      setListings([])
+      setLoading(false)
+      return
+    }
     let active = true
     setLoading(true)
     api
@@ -44,7 +56,7 @@ export default function MyListings() {
     return () => {
       active = false
     }
-  }, [])
+  }, [ownerId])
 
   const counts = useMemo(
     () => ({
@@ -54,6 +66,7 @@ export default function MyListings() {
       vacant: listings.filter(
         (l) => l.status === "vacant" || l.status === "active",
       ).length,
+      issues: listings.filter((l) => getListingIssues(l).length > 0).length,
     }),
     [listings],
   )
@@ -62,7 +75,11 @@ export default function MyListings() {
     const statusForFilter = (
       listing.status === "active" ? "vacant" : listing.status
     ) as Filter | string
-    const matchesFilter = filter === "all" || statusForFilter === filter
+    const matchesFilter =
+      filter === "all" ||
+      (filter === "issues"
+        ? getListingIssues(listing).length > 0
+        : statusForFilter === filter)
     const searchText =
       `${listing.title} ${listing.location} ${listing.currentTenantName ?? ""}`.toLowerCase()
     return matchesFilter && searchText.includes(query.trim().toLowerCase())
@@ -98,23 +115,25 @@ export default function MyListings() {
             <span className="hidden sm:inline">Dashboard</span>
           </button>
           <p className="font-bold text-gray-900">My listings</p>
-          <button
-            onClick={() => navigate("/add-listing")}
-            className="inline-flex items-center gap-1.5 bg-blue-600 text-white text-sm font-semibold px-4 py-2 rounded-xl hover:bg-blue-700 transition-colors"
-          >
-            <svg
-              viewBox="0 0 20 20"
-              className="w-4 h-4 fill-current"
-              aria-hidden="true"
+          {ownerId !== null && (
+            <button
+              onClick={() => navigate("/add-listing")}
+              className="inline-flex items-center gap-1.5 bg-blue-600 text-white text-sm font-semibold px-4 py-2 rounded-xl hover:bg-blue-700 transition-colors"
             >
-              <path
-                fillRule="evenodd"
-                d="M10 3a1 1 0 0 1 1 1v5h5a1 1 0 1 1 0 2h-5v5a1 1 0 1 1-2 0v-5H4a1 1 0 1 1 0-2h5V4a1 1 0 0 1 1-1z"
-                clipRule="evenodd"
-              />
-            </svg>
-            <span className="hidden sm:inline">Add listing</span>
-          </button>
+              <svg
+                viewBox="0 0 20 20"
+                className="w-4 h-4 fill-current"
+                aria-hidden="true"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M10 3a1 1 0 0 1 1 1v5h5a1 1 0 1 1 0 2h-5v5a1 1 0 1 1-2 0v-5H4a1 1 0 1 1 0-2h5V4a1 1 0 0 1 1-1z"
+                  clipRule="evenodd"
+                />
+              </svg>
+              <span className="hidden sm:inline">Add listing</span>
+            </button>
+          )}
         </div>
       </header>
 
@@ -131,18 +150,30 @@ export default function MyListings() {
               Track booking reviews, active tenants, and available units.
             </p>
           </div>
-          {counts.pending > 0 && (
-            <button
-              onClick={() => setFilter("pending")}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-xl hover:bg-amber-100 transition-colors"
-            >
-              <span className="w-2 h-2 bg-amber-500 rounded-full" />
-              {counts.pending} booking confirmations need review
-            </button>
-          )}
+          <div className="flex flex-col sm:items-end gap-2">
+            {counts.pending > 0 && (
+              <button
+                onClick={() => setFilter("pending")}
+                className="inline-flex items-center gap-2 text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-xl hover:bg-amber-100 transition-colors"
+              >
+                <span className="w-2 h-2 bg-amber-500 rounded-full" />
+                {counts.pending} booking confirmations need review
+              </button>
+            )}
+            {counts.issues > 0 && (
+              <button
+                onClick={() => setFilter("issues")}
+                className="inline-flex items-center gap-2 text-sm font-semibold text-red-700 bg-red-50 border border-red-200 px-4 py-2.5 rounded-xl hover:bg-red-100 transition-colors"
+              >
+                <span className="w-2 h-2 bg-red-500 rounded-full" />
+                {counts.issues} listing{counts.issues > 1 ? "s" : ""} need
+                attention
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-5 gap-3">
           {([
             {
               id: "all",
@@ -171,6 +202,13 @@ export default function MyListings() {
               count: counts.vacant,
               color: "text-blue-600",
               surface: "bg-blue-50/70",
+            },
+            {
+              id: "issues",
+              label: "Issues",
+              count: counts.issues,
+              color: "text-red-600",
+              surface: "bg-red-50/70",
             },
           ] as const).map((item) => (
             <button
@@ -233,13 +271,21 @@ export default function MyListings() {
                 listing.photos?.[0] ??
                 "https://images.unsplash.com/photo-1721521906533-7d763cbcd0a4?w=720&h=480&fit=crop&auto=format"
               const status = listing.status ?? "vacant"
+              const verification = getVerification(listing)
+              const issues = getListingIssues(listing)
+              const blocked = hasVerificationIssue(listing)
+              const issueDetail = blocked
+                ? verificationReason(listing)
+                : (issues[0]?.detail ?? verificationReason(listing))
               return (
                 <article
                   key={listing.id}
                   className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-md ${
-                    status === "pending"
-                      ? "border-amber-200"
-                      : "border-gray-100"
+                    blocked
+                      ? "border-red-200"
+                      : status === "pending"
+                        ? "border-amber-200"
+                        : "border-gray-100"
                   }`}
                 >
                   <button
@@ -257,6 +303,11 @@ export default function MyListings() {
                       >
                         {status}
                       </span>
+                      <span
+                        className={`absolute top-3 right-3 text-[10px] font-bold px-2 py-1 rounded-full border ${verification.meta.badge}`}
+                      >
+                        {verification.meta.label}
+                      </span>
                       <span className="absolute bottom-3 left-3 text-sm font-bold text-gray-900 bg-white/95 backdrop-blur px-3 py-1.5 rounded-full shadow-sm">
                         ₱{Number(listing.price ?? 0).toLocaleString()}
                         <span className="text-xs font-medium text-gray-400">
@@ -264,6 +315,32 @@ export default function MyListings() {
                         </span>
                       </span>
                     </div>
+                    {issues.length > 0 && (
+                      <div
+                        className={`mx-3 mt-3 rounded-xl border px-3 py-2 text-left ${
+                          blocked
+                            ? "border-red-200 bg-red-50"
+                            : "border-amber-200 bg-amber-50"
+                        }`}
+                      >
+                        <p
+                          className={`text-xs font-bold ${
+                            blocked ? "text-red-700" : "text-amber-700"
+                          }`}
+                        >
+                          {blocked ? verification.meta.label : "Needs attention"} ·{" "}
+                          {issues.length} issue{issues.length > 1 ? "s" : ""}
+                        </p>
+                        <p className="text-xs text-gray-600 mt-0.5 line-clamp-2">
+                          {issueDetail}
+                        </p>
+                        {issues.length > 1 && (
+                          <p className="text-[11px] text-gray-500 mt-0.5">
+                            +{issues.length - 1} more in listing details
+                          </p>
+                        )}
+                      </div>
+                    )}
                     <div className="p-4">
                       <p className="text-xs font-mono text-gray-400">
                         {listing.reference ?? `LIST-${listing.id}`}
@@ -294,7 +371,10 @@ export default function MyListings() {
                           </p>
                         </div>
                         <p className="text-xs text-gray-500 mt-1">
-                          {listing.statusDetail ?? listing.availability ?? "—"}
+                          {verification.reason ??
+                            listing.statusDetail ??
+                            listing.availability ??
+                            "—"}
                         </p>
                       </div>
                     </div>

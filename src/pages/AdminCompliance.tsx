@@ -13,6 +13,14 @@ import {
   YAxis,
 } from "recharts"
 import { api, getStoredUser, type Listing } from "../lib/api"
+import {
+  getVerification,
+  isPubliclyVerified,
+  verificationReason,
+  VERIFICATION_META,
+  VERIFICATION_STATUS,
+  type VerificationCode,
+} from "../lib/verification"
 
 type Check = {
   id: string
@@ -27,7 +35,8 @@ type Evaluation = {
   checks: Check[]
   score: number
   level: "high" | "medium" | "low"
-  verdict: "approved" | "ready" | "flagged"
+  verdict: "approved" | "pending" | "revoked" | "rejected"
+  verification: VerificationCode
 }
 
 const SAFETY_KEYWORDS = [
@@ -44,14 +53,16 @@ const SAFETY_KEYWORDS = [
 
 const VERDICT_STYLES: Record<Evaluation["verdict"], string> = {
   approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  ready: "bg-blue-50 text-blue-700 border-blue-200",
-  flagged: "bg-amber-50 text-amber-700 border-amber-200",
+  pending: "bg-amber-50 text-amber-700 border-amber-200",
+  revoked: VERIFICATION_META[VERIFICATION_STATUS.Revoked].badge,
+  rejected: VERIFICATION_META[VERIFICATION_STATUS.Rejected].badge,
 }
 
 const VERDICT_LABELS: Record<Evaluation["verdict"], string> = {
   approved: "Approved",
-  ready: "Ready for review",
-  flagged: "Needs attention",
+  pending: "Pending review",
+  revoked: "Revoked",
+  rejected: "Rejected",
 }
 
 function evaluate(listing: Listing): Evaluation {
@@ -111,7 +122,7 @@ function evaluate(listing: Listing): Evaluation {
       id: "approval",
       label: "Compliance approval",
       detail: "An admin reviewer has approved this listing.",
-      passed: listing.verified,
+      passed: isPubliclyVerified(listing),
       critical: true,
     },
   ]
@@ -128,13 +139,17 @@ function evaluate(listing: Listing): Evaluation {
       : criticalFailures >= 1 || score < 85
         ? "medium"
         : "low"
-  const verdict = listing.verified
-    ? "approved"
-    : level === "low"
-      ? "ready"
-      : "flagged"
+  const verification = getVerification(listing).code
+  const verdict: Evaluation["verdict"] =
+    verification === VERIFICATION_STATUS.Revoked
+      ? "revoked"
+      : verification === VERIFICATION_STATUS.Rejected
+        ? "rejected"
+        : verification === VERIFICATION_STATUS.Verified
+          ? "approved"
+          : "pending"
 
-  return { listing, checks, score, level, verdict }
+  return { listing, checks, score, level, verdict, verification }
 }
 
 function scoreColor(score: number) {
@@ -164,12 +179,12 @@ export default function AdminCompliance() {
   const [section, setSection] = useState<"overview" | "queue" | "guidelines">(
     "overview",
   )
-  const [filter, setFilter] =
-    useState<"all" | "flagged" | "ready" | "approved">("all")
+  const [filter, setFilter] = useState<"all" | Evaluation["verdict"]>("all")
   const [query, setQuery] = useState("")
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState("")
+  const [issueNote, setIssueNote] = useState("")
 
   useEffect(() => {
     let active = true
@@ -200,8 +215,9 @@ export default function AdminCompliance() {
       total: evaluations.length,
       approved: evaluations.filter((item) => item.verdict === "approved")
         .length,
-      ready: evaluations.filter((item) => item.verdict === "ready").length,
-      flagged: evaluations.filter((item) => item.verdict === "flagged").length,
+      pending: evaluations.filter((item) => item.verdict === "pending").length,
+      revoked: evaluations.filter((item) => item.verdict === "revoked").length,
+      rejected: evaluations.filter((item) => item.verdict === "rejected").length,
     }),
     [evaluations],
   )
@@ -242,27 +258,29 @@ export default function AdminCompliance() {
     navigate("/login")
   }
 
-  async function decide(verified: boolean) {
+  async function decide(status: VerificationCode, note?: string) {
     if (!selected || saving) return
     setSaving(true)
     setNotice("")
     try {
       const updated = await api.setListingVerification(
         selected.listing.id,
-        verified,
+        status,
+        note,
       )
       setListings((prev) =>
         prev.map((listing) =>
           listing.id === updated.id
-            ? { ...listing, verified: updated.verified }
+            ? {
+                ...listing,
+                verified: updated.verified,
+                statusDetail: updated.statusDetail,
+              }
             : listing,
         ),
       )
-      setNotice(
-        verified
-          ? "Listing approved and marked as verified."
-          : "Approval revoked. Listing is flagged for follow-up.",
-      )
+      setNotice(`Listing marked as ${VERIFICATION_META[status].label}.`)
+      setIssueNote("")
     } catch (e) {
       setNotice(
         e instanceof Error ? e.message : "Failed to update verification",
@@ -283,7 +301,7 @@ export default function AdminCompliance() {
       id: "queue" as const,
       label: "Inspection queue",
       icon: "☑",
-      count: stats.flagged + stats.ready,
+      count: stats.pending,
     },
     {
       id: "guidelines" as const,
@@ -387,31 +405,37 @@ export default function AdminCompliance() {
                       in the database.
                     </p>
                   </div>
-                  <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-2 xl:grid-cols-5 gap-4">
                     {[
                       {
                         label: "Total listings",
                         value: stats.total,
                         color: "text-gray-900",
-                        hint: "Submitted by landlords",
+                        hint: "Submitted by owners",
                       },
                       {
                         label: "Approved",
                         value: stats.approved,
                         color: "text-emerald-600",
-                        hint: "Verified by admin",
+                        hint: "Visible in public search",
                       },
                       {
-                        label: "Ready for review",
-                        value: stats.ready,
-                        color: "text-blue-600",
-                        hint: "Checks mostly passed",
-                      },
-                      {
-                        label: "Needs attention",
-                        value: stats.flagged,
+                        label: "Pending review",
+                        value: stats.pending,
                         color: "text-amber-600",
-                        hint: "Missing key safety data",
+                        hint: "Awaiting admin decision",
+                      },
+                      {
+                        label: "Revoked",
+                        value: stats.revoked,
+                        color: "text-rose-600",
+                        hint: "Approval withdrawn by admin",
+                      },
+                      {
+                        label: "Rejected",
+                        value: stats.rejected,
+                        color: "text-red-600",
+                        hint: "Rejected by admin compliance",
                       },
                     ].map((card) => (
                       <div
@@ -440,8 +464,9 @@ export default function AdminCompliance() {
                             <Pie
                               data={[
                                 { name: "Approved", value: stats.approved },
-                                { name: "Ready", value: stats.ready },
-                                { name: "Flagged", value: stats.flagged },
+                                { name: "Pending", value: stats.pending },
+                                { name: "Revoked", value: stats.revoked },
+                                { name: "Rejected", value: stats.rejected },
                               ]}
                               dataKey="value"
                               nameKey="name"
@@ -450,8 +475,9 @@ export default function AdminCompliance() {
                               paddingAngle={3}
                             >
                               <Cell fill="#059669" />
-                              <Cell fill="#2563eb" />
                               <Cell fill="#d97706" />
+                              <Cell fill="#e11d48" />
+                              <Cell fill="#dc2626" />
                             </Pie>
                             <Tooltip />
                             <Legend />
@@ -571,7 +597,9 @@ export default function AdminCompliance() {
                       className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                     <div className="flex gap-2 flex-wrap">
-                      {(["all", "flagged", "ready", "approved"] as const).map(
+                      {(
+                        ["all", "pending", "approved", "revoked", "rejected"] as const
+                      ).map(
                         (option) => (
                           <button
                             key={option}
@@ -630,6 +658,19 @@ export default function AdminCompliance() {
                                 {item.listing.ownerName} ·{" "}
                                 {item.listing.location}
                               </p>
+                              <div className="flex items-center gap-2 text-xs">
+                                <span className="text-gray-500">
+                                  Verified column
+                                </span>
+                                <span
+                                  title={
+                                    VERIFICATION_META[item.verification].codeLabel
+                                  }
+                                  className={`font-bold px-2 py-0.5 rounded-full border ${VERIFICATION_META[item.verification].badge}`}
+                                >
+                                  {VERIFICATION_META[item.verification].label}
+                                </span>
+                              </div>
                               <div className="flex items-center justify-between text-xs text-gray-500">
                                 <span>
                                   {item.checks.length - missing} of{" "}
@@ -702,10 +743,11 @@ export default function AdminCompliance() {
                   <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 text-sm text-blue-800 leading-relaxed">
                     <p className="font-semibold">How decisions work</p>
                     <p className="mt-1">
-                      Approving a listing sets its public verification badge.
-                      Revoking approval flags the listing as needing attention.
-                      Automated checks are advisory — always inspect the listing
-                      evidence before deciding.
+                      Approving shows the listing publicly. Revoking or rejecting
+                      hides it from public search and shows an issue badge to the
+                      owner. Add a note when revoking or rejecting so the owner
+                      knows what to fix. Automated checks are advisory — always
+                      inspect the evidence before deciding.
                     </p>
                   </div>
                 </>
@@ -751,11 +793,19 @@ export default function AdminCompliance() {
                         `LIST-${selected.listing.id}`}
                     </p>
                   </div>
-                  <span
-                    className={`shrink-0 text-xs font-bold px-2.5 py-1 rounded-full border ${VERDICT_STYLES[selected.verdict]}`}
-                  >
-                    {VERDICT_LABELS[selected.verdict]}
-                  </span>
+                  <div className="shrink-0 flex flex-col items-end gap-1.5">
+                    <span
+                      className={`text-xs font-bold px-2.5 py-1 rounded-full border ${VERDICT_STYLES[selected.verdict]}`}
+                    >
+                      {VERDICT_LABELS[selected.verdict]}
+                    </span>
+                    <span
+                      title={VERIFICATION_META[selected.verification].codeLabel}
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${VERIFICATION_META[selected.verification].badge}`}
+                    >
+                      Verified column: {VERIFICATION_META[selected.verification].label}
+                    </span>
+                  </div>
                 </div>
                 <p className="text-sm text-gray-500 mt-2">
                   {selected.listing.location}
@@ -774,6 +824,17 @@ export default function AdminCompliance() {
                   {selected.score}%
                 </span>
               </div>
+
+              {selected.listing.statusDetail && (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm">
+                  <p className="font-semibold text-amber-800">
+                    Owner-visible issue note
+                  </p>
+                  <p className="text-amber-700 mt-1 whitespace-pre-line">
+                    {verificationReason(selected.listing)}
+                  </p>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <h4 className="font-semibold">Checklist</h4>
@@ -913,20 +974,44 @@ export default function AdminCompliance() {
 
               {notice && <p className="text-sm text-blue-700">{notice}</p>}
 
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                <button
-                  onClick={() => decide(false)}
-                  disabled={saving}
-                  className="border border-amber-300 text-amber-700 font-semibold py-3 rounded-xl hover:bg-amber-50 disabled:opacity-50 transition-colors"
+              <div className="space-y-2">
+                <label
+                  htmlFor="issue-note"
+                  className="block text-xs font-semibold text-gray-500 uppercase tracking-wide"
                 >
-                  Revoke / flag
-                </button>
+                  Issue note for the owner
+                </label>
+                <textarea
+                  id="issue-note"
+                  value={issueNote}
+                  onChange={(e) => setIssueNote(e.target.value)}
+                  rows={2}
+                  placeholder="What must the owner fix? Used when revoking or rejecting."
+                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-3 pt-2">
                 <button
-                  onClick={() => decide(true)}
+                  onClick={() => decide(VERIFICATION_STATUS.Verified)}
                   disabled={saving}
                   className="bg-emerald-600 text-white font-semibold py-3 rounded-xl hover:bg-emerald-700 disabled:opacity-50 transition-colors"
                 >
-                  {saving ? "Saving…" : "Approve listing"}
+                  {saving ? "Saving…" : "Approve"}
+                </button>
+                <button
+                  onClick={() => decide(VERIFICATION_STATUS.Revoked, issueNote)}
+                  disabled={saving}
+                  className="border border-rose-300 text-rose-700 font-semibold py-3 rounded-xl hover:bg-rose-50 disabled:opacity-50 transition-colors"
+                >
+                  Revoke
+                </button>
+                <button
+                  onClick={() => decide(VERIFICATION_STATUS.Rejected, issueNote)}
+                  disabled={saving}
+                  className="border border-red-300 text-red-700 font-semibold py-3 rounded-xl hover:bg-red-50 disabled:opacity-50 transition-colors"
+                >
+                  Reject
                 </button>
               </div>
             </div>

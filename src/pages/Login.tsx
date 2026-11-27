@@ -1,5 +1,7 @@
 import { useState } from "react"
 import { useNavigate } from "react-router"
+import { api } from "../lib/api"
+import { normalizeRole } from "../lib/roles"
 
 export default function Login() {
   const navigate = useNavigate()
@@ -27,30 +29,21 @@ export default function Login() {
       return
     }
     setLoading(true)
-    let destination = "/dashboard"
+    let destination = "/listings"
     try {
       if (mode === "signup") {
         const parts = name.trim().split(/\s+/)
         const firstName = parts[0] || "User"
         const lastName = parts.slice(1).join(" ") || "Account"
-        const res = await (await import("../lib/api")).api.register({
-          email,
-          password,
-          firstName,
-          lastName,
-          role: "renter",
-        })
+        const res = await api.register({ email, password, firstName, lastName, role: "renter" })
         localStorage.setItem("token", res.token)
         localStorage.setItem("user", JSON.stringify(res.user))
       } else {
-        const res = await (await import("../lib/api")).api.login(
-          email,
-          password,
-        )
+        const res = await api.login(email, password)
         localStorage.setItem("token", res.token)
         localStorage.setItem("user", JSON.stringify(res.user))
-        destination =
-          res.user.role?.toLowerCase() === "admin" ? "/admin" : "/dashboard"
+        const role = normalizeRole(res.user.role)
+        destination = role === "admin" ? "/admin" : role === "owner" ? "/dashboard" : "/listings"
       }
       navigate(destination)
     } catch (err) {

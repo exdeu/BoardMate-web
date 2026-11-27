@@ -5,6 +5,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet"
 import L from "leaflet"
 import "leaflet/dist/leaflet.css"
 import { api, type Listing } from "../lib/api"
+import { isPubliclyVerified } from "../lib/verification"
 import {
   ensureDefaultMarkerIcon,
   formatCoordinates,
@@ -43,7 +44,7 @@ function toMapListing(l: Listing, coords: Coordinates): MapListing {
     rating: l.rating ?? 0,
     reviews: l.reviewsCount ?? 0,
     category: l.category,
-    verified: !!l.verified,
+    verified: isPubliclyVerified(l),
     tags: l.tags ?? [],
     lat: coords.lat,
     lng: coords.lng,
