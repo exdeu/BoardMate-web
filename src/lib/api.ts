@@ -1,190 +1,299 @@
 const defaultApiBase = (() => {
   if (typeof window !== "undefined") {
-    const { protocol, hostname } = window.location;
-    const host = hostname || "localhost";
-    return `${protocol}//${host}:5280/api`;
+    const { protocol, hostname } = window.location
+    const host = hostname || "localhost"
+    return `${protocol}//${host}:5280/api`
   }
-  return "http://localhost:5280/api";
-})();
+  return "http://localhost:5280/api"
+})()
 
-const API_BASE = import.meta.env.VITE_API_URL ?? defaultApiBase;
+const API_BASE = import.meta.env.VITE_API_URL ?? defaultApiBase
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("token")
   const headers: HeadersInit = {
     "Content-Type": "application/json",
     ...(options.headers || {}),
-  };
-  if (token) (headers as Record<string, string>).Authorization = `Bearer ${token}`;
-
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
-  if (!res.ok) {
-    const text = await res.text();
-    let message = text || `Request failed: ${res.status}`;
-    try {
-      const data = JSON.parse(text);
-      if (data && typeof data.message === "string") message = data.message;
-      else if (data && typeof data.title === "string") message = data.title;
-    } catch { /* not json */ }
-    throw new Error(message);
   }
-  if (res.status === 204) return undefined as T;
-  return res.json() as Promise<T>;
+  if (token)
+    (headers as Record<string, string>).Authorization = `Bearer ${token}`
+
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers })
+  if (!res.ok) {
+    const text = await res.text()
+    let message = text || `Request failed: ${res.status}`
+    try {
+      const data = JSON.parse(text)
+      if (data && typeof data.message === "string") message = data.message
+      else if (data && typeof data.title === "string") message = data.title
+    } catch {
+      /* not json */
+    }
+    throw new Error(message)
+  }
+  if (res.status === 204) return undefined as T
+  return res.json() as Promise<T>
 }
 
 export type User = {
-  id: number;
-  email: string;
-  firstName: string;
-  lastName: string;
-  role: string;
-  phone?: string;
-  isVerified: boolean;
-};
+  id: number
+  email: string
+  firstName: string
+  lastName: string
+  role: string
+  phone?: string
+  isVerified: boolean
+}
+
+export type AuthResponse = {
+  token: string
+  user: User
+}
+
+export type OtpVerificationResponse = {
+  verified: boolean
+  message?: string
+}
+
+type CreateThreadPayload = {
+  listingId: number
+  recipientId?: number
+  initialMessage?: string
+}
 
 export type Listing = {
-  id: number;
-  ownerId: number;
-  ownerName: string;
-  title: string;
-  description: string;
-  location: string;
-  category: string;
-  price: number;
-  currency: string;
-  period: string;
-  rating: number;
-  reviewsCount: number;
-  verified: boolean;
-  status: string;
-  availability?: string;
-  currentTenantName?: string | null;
-  statusDetail?: string | null;
-  reference?: string | null;
-  tags: string[];
-  photos: string[];
-  amenities?: string[];
-  rules?: string[];
-  createdAt?: string;
-};
+  id: number
+  ownerId: number
+  ownerName: string
+  title: string
+  description: string
+  location: string
+  category: string
+  price: number
+  currency: string
+  period: string
+  rating: number
+  reviewsCount: number
+  verified: boolean
+  status: string
+  availability?: string
+  currentTenantName?: string | null
+  statusDetail?: string | null
+  reference?: string | null
+  tags: string[]
+  photos: string[]
+  amenities?: string[]
+  rules?: string[]
+  safetyConfirmations?: string[]
+  safetyProofs?: string[]
+  createdAt?: string
+}
 
 export type Booking = {
-  id: number;
-  reference: string;
-  listingId: number;
-  listingTitle: string;
-  renterId: number;
-  renterName: string;
-  ownerId: number;
-  ownerName: string;
-  moveInDate: string;
-  durationMonths: number;
-  monthlyRent: number;
-  deposit: number;
-  advanceRent: number;
-  totalDue: number;
-  status: string;
-  createdAt: string;
-};
+  id: number
+  reference: string
+  listingId: number
+  listingTitle: string
+  renterId: number
+  renterName: string
+  ownerId: number
+  ownerName: string
+  moveInDate: string
+  durationMonths: number
+  monthlyRent: number
+  deposit: number
+  advanceRent: number
+  totalDue: number
+  status: string
+  createdAt: string
+}
 
 export type MessageThread = {
-  id: number;
-  listingId: number;
-  listingTitle: string;
-  renterId: number;
-  renterName: string;
-  ownerId: number;
-  ownerName: string;
-  type: string;
-  lastMessageAt: string;
-  lastMessagePreview: string;
-};
+  id: number
+  listingId: number
+  listingTitle: string
+  renterId: number
+  renterName: string
+  ownerId: number
+  ownerName: string
+  type: string
+  lastMessageAt: string
+  lastMessagePreview: string
+}
 
 export type Message = {
-  id: number;
-  threadId: number;
-  senderId: number;
-  senderName: string;
-  text: string;
-  type: string;
-  bookingId?: number | null;
-  sentAt: string;
-};
+  id: number
+  threadId: number
+  senderId: number
+  senderName: string
+  text: string
+  type: string
+  bookingId?: number | null
+  sentAt: string
+}
 
 export type NotificationItem = {
-  id: number;
-  userId: number;
-  title: string;
-  body: string;
-  type: string;
-  isRead: boolean;
-  link?: string | null;
-  createdAt: string;
-};
+  id: number
+  userId: number
+  title: string
+  body: string
+  type: string
+  isRead: boolean
+  link?: string | null
+  createdAt: string
+}
 
 export type DashboardSummary = {
-  totalListings: number;
-  activeListings: number;
-  rentingListings: number;
-  pendingBookings: number;
-  unreadNotifications: number;
-  monthlyRevenue: number;
-};
+  totalListings: number
+  activeListings: number
+  rentingListings: number
+  pendingBookings: number
+  unreadNotifications: number
+  monthlyRevenue: number
+}
 
 export const api = {
-  getListings: (params?: { category?: string; location?: string; maxPrice?: number; search?: string }) => {
-    const qs = new URLSearchParams();
-    if (params?.category) qs.set("category", params.category);
-    if (params?.location) qs.set("location", params.location);
-    if (params?.maxPrice) qs.set("maxPrice", String(params.maxPrice));
-    if (params?.search) qs.set("search", params.search);
-    const suffix = qs.toString() ? `?${qs}` : "";
-    return request<Listing[]>(`/listings${suffix}`);
+  getListings: (params?: {
+    category?: string
+    location?: string
+    maxPrice?: number
+    search?: string
+  }) => {
+    const qs = new URLSearchParams()
+    if (params?.category) qs.set("category", params.category)
+    if (params?.location) qs.set("location", params.location)
+    if (params?.maxPrice) qs.set("maxPrice", String(params.maxPrice))
+    if (params?.search) qs.set("search", params.search)
+    const suffix = qs.toString() ? `?${qs}` : ""
+    return request<Listing[]>(`/listings${suffix}`)
   },
   getListing: (id: number | string) => request<Listing>(`/listings/${id}`),
   getAdminListings: () => request<Listing[]>("/listings/admin/all"),
-  getOwnerListings: (ownerId: number) => request<Listing[]>(`/listings/owner/${ownerId}`),
-  createListing: (ownerId: number, data: Partial<Listing> & { title: string; description: string; location: string; category: string; price: number }) =>
-    request<Listing>(`/listings?ownerId=${ownerId}`, { method: "POST", body: JSON.stringify(data) }),
-  updateListing: (id: number, data: Partial<Listing> & { title: string; description: string; location: string; category: string; price: number }) =>
-    request<void>(`/listings/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  getOwnerListings: (ownerId: number) =>
+    request<Listing[]>(`/listings/owner/${ownerId}`),
+  createListing: (
+    ownerId: number,
+    data: Partial<Listing> & {
+      title: string
+      description: string
+      location: string
+      category: string
+      price: number
+    },
+  ) =>
+    request<Listing>(`/listings?ownerId=${ownerId}`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateListing: (
+    id: number,
+    data: Partial<Listing> & {
+      title: string
+      description: string
+      location: string
+      category: string
+      price: number
+    },
+  ) =>
+    request<void>(`/listings/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
   setListingVerification: (id: number, verified: boolean) =>
-    request<Listing>(`/listings/${id}/verification`, { method: "PATCH", body: JSON.stringify({ verified }) }),
+    request<Listing>(`/listings/${id}/verification`, {
+      method: "PATCH",
+      body: JSON.stringify({ verified }),
+    }),
 
   getBookings: (userId?: number, role?: string) => {
-    const qs = new URLSearchParams();
-    if (userId) qs.set("userId", String(userId));
-    if (role) qs.set("role", role);
-    const suffix = qs.toString() ? `?${qs}` : "";
-    return request<Booking[]>(`/bookings${suffix}`);
+    const qs = new URLSearchParams()
+    if (userId) qs.set("userId", String(userId))
+    if (role) qs.set("role", role)
+    const suffix = qs.toString() ? `?${qs}` : ""
+    return request<Booking[]>(`/bookings${suffix}`)
   },
   getBooking: (id: number | string) => request<Booking>(`/bookings/${id}`),
-  createBooking: (renterId: number, data: { listingId: number; moveInDate: string; durationMonths: number; note?: string }) =>
-    request<Booking>(`/bookings?renterId=${renterId}`, { method: "POST", body: JSON.stringify(data) }),
+  createBooking: (
+    renterId: number,
+    data: {
+      listingId: number
+      moveInDate: string
+      durationMonths: number
+      note?: string
+    },
+  ) =>
+    request<Booking>(`/bookings?renterId=${renterId}`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
   updateBookingStatus: (id: number, status: string) =>
-    request<Booking>(`/bookings/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
+    request<Booking>(`/bookings/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
 
-  getThreads: (userId: number) => request<MessageThread[]>(`/messages/threads?userId=${userId}`),
-  getMessages: (threadId: number) => request<Message[]>(`/messages/threads/${threadId}`),
+  getThreads: (userId: number) =>
+    request<MessageThread[]>(`/messages/threads?userId=${userId}`),
+  getMessages: (threadId: number) =>
+    request<Message[]>(`/messages/threads/${threadId}`),
   sendMessage: (threadId: number, senderId: number, text: string) =>
-    request<Message>(`/messages/threads/${threadId}?senderId=${senderId}`, { method: "POST", body: JSON.stringify({ text }) }),
-  createThread: (userId: number, data: { listingId: number; recipientId?: number; initialMessage?: string }) =>
-    request<MessageThread>(`/messages/threads?userId=${userId}`, { method: "POST", body: JSON.stringify(data) }),
+    request<Message>(`/messages/threads/${threadId}?senderId=${senderId}`, {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    }),
+  createThread: (userId: number, data: CreateThreadPayload) =>
+    request<MessageThread>(`/messages/threads?userId=${userId}`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
 
-  getNotifications: (userId: number) => request<NotificationItem[]>(`/notifications?userId=${userId}`),
-  markNotificationRead: (id: number) => request<void>(`/notifications/${id}/read`, { method: "PATCH" }),
-  markAllNotificationsRead: (userId: number) => request<void>(`/notifications/read-all?userId=${userId}`, { method: "POST" }),
+  getNotifications: (userId: number) =>
+    request<NotificationItem[]>(`/notifications?userId=${userId}`),
+  markNotificationRead: (id: number) =>
+    request<void>(`/notifications/${id}/read`, { method: "PATCH" }),
+  markAllNotificationsRead: (userId: number) =>
+    request<void>(`/notifications/read-all?userId=${userId}`, {
+      method: "POST",
+    }),
 
-  getDashboardSummary: (ownerId?: number) => request<DashboardSummary>(`/dashboard/summary${ownerId ? `?ownerId=${ownerId}` : ""}`),
+  getDashboardSummary: (ownerId?: number) =>
+    request<DashboardSummary>(
+      `/dashboard/summary${ownerId ? `?ownerId=${ownerId}` : ""}`,
+    ),
 
-  login: (email: string, password: string) => request<{ token: string; user: User }>(`/auth/login`, { method: "POST", body: JSON.stringify({ email, password }) }),
-  register: (data: any) => request<{ token: string; user: User }>(`/auth/register`, { method: "POST", body: JSON.stringify(data) }),
-  sendOtp: (phone: string, purpose = "register") => request<{ message: string; phone: string; expiresInSeconds: number; devCode?: string }>(`/auth/send-otp`, { method: "POST", body: JSON.stringify({ phone, purpose }) }),
-  verifyOtp: (phone: string, code: string, purpose = "register") => request<{ verified: boolean; message?: string }>(`/auth/verify-otp`, { method: "POST", body: JSON.stringify({ phone, code, purpose }) }),
-};
+  login: (email: string, password: string) =>
+    request<AuthResponse>(`/auth/login`, {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  register: (data: any) =>
+    request<AuthResponse>(`/auth/register`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  sendOtp: (phone: string, purpose = "register") =>
+    request<{
+      message: string
+      phone: string
+      expiresInSeconds: number
+      devCode?: string
+    }>(`/auth/send-otp`, {
+      method: "POST",
+      body: JSON.stringify({ phone, purpose }),
+    }),
+  verifyOtp: (phone: string, code: string, purpose = "register") =>
+    request<OtpVerificationResponse>(`/auth/verify-otp`, {
+      method: "POST",
+      body: JSON.stringify({ phone, code, purpose }),
+    }),
+}
 
 export function getStoredUser(): User | null {
-  const raw = localStorage.getItem("user");
-  if (!raw) return null;
-  try { return JSON.parse(raw) as User; } catch { return null; }
+  const raw = localStorage.getItem("user")
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) as User
+  } catch {
+    return null
+  }
 }

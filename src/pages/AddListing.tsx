@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { useNavigate } from "react-router";
-import BottomNav from "../components/BottomNav";
-import { api, getStoredUser } from "../lib/api";
+import { useState } from "react"
+import { useNavigate } from "react-router"
+import BottomNav from "../components/BottomNav"
+import { api, getStoredUser } from "../lib/api"
 
 const PROPERTY_TYPES = [
   { id: "boarding", label: "Boarding House", icon: "🏠" },
@@ -10,7 +10,7 @@ const PROPERTY_TYPES = [
   { id: "condo", label: "Condominium", icon: "🏙️" },
   { id: "bedspace", label: "Bed Space", icon: "🛏️" },
   { id: "shared", label: "Shared Living", icon: "👥" },
-];
+]
 
 const AMENITY_OPTIONS = [
   { id: "wifi", label: "Wi-Fi", icon: "📶" },
@@ -29,7 +29,7 @@ const AMENITY_OPTIONS = [
   { id: "cctv", label: "CCTV", icon: "📷" },
   { id: "elevator", label: "Elevator", icon: "🛗" },
   { id: "pets", label: "Pet Friendly", icon: "🐾" },
-];
+]
 
 const BILL_OPTIONS = [
   { id: "electricity", label: "Electricity" },
@@ -37,83 +37,129 @@ const BILL_OPTIONS = [
   { id: "internet", label: "Internet / Wi-Fi" },
   { id: "cable", label: "Cable TV" },
   { id: "association", label: "Association Dues" },
-];
+]
 
-const STEPS = ["Property type", "Details", "Amenities", "Pricing", "Photos", "Review"];
+const STEPS = [
+  "Property type",
+  "Details",
+  "Amenities",
+  "Pricing",
+  "Photos",
+  "Review",
+]
 
 const CITIES = [
-  "Makati", "Taguig (BGC)", "Pasig", "Mandaluyong", "San Juan",
-  "Quezon City", "Manila", "Pasay", "Parañaque", "Las Piñas",
-  "Muntinlupa", "Marikina", "Caloocan", "Malabon", "Navotas",
-];
+  "Makati",
+  "Taguig (BGC)",
+  "Pasig",
+  "Mandaluyong",
+  "San Juan",
+  "Quezon City",
+  "Manila",
+  "Pasay",
+  "Parañaque",
+  "Las Piñas",
+  "Muntinlupa",
+  "Marikina",
+  "Caloocan",
+  "Malabon",
+  "Navotas",
+]
 
-type PhotoEntry = { url: string; file: string };
+type PhotoEntry = {
+  url: string
+  file: string
+}
 
 export default function AddListing() {
-  const navigate = useNavigate();
-  const [step, setStep] = useState(0);
-  const [submitted, setSubmitted] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const navigate = useNavigate()
+  const [step, setStep] = useState(0)
+  const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState("")
 
-  const [propertyType, setPropertyType] = useState("");
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [city, setCity] = useState("");
-  const [street, setStreet] = useState("");
-  const [barangay, setBarangay] = useState("");
-  const [floorArea, setFloorArea] = useState("");
-  const [maxOccupants, setMaxOccupants] = useState(1);
-  const [bedrooms, setBedrooms] = useState(1);
-  const [bathrooms, setBathrooms] = useState(1);
-  const [floor, setFloor] = useState("");
-  const [amenities, setAmenities] = useState<string[]>([]);
-  const [rules, setRules] = useState("No smoking. No pets. Curfew at 11 PM.");
-  const [price, setPrice] = useState("");
-  const [deposit, setDeposit] = useState("2");
-  const [advance, setAdvance] = useState("1");
-  const [minLease, setMinLease] = useState("3");
-  const [bills, setBills] = useState<string[]>(["electricity", "water"]);
-  const [photos, setPhotos] = useState<PhotoEntry[]>([]);
+  const [propertyType, setPropertyType] = useState("")
+  const [title, setTitle] = useState("")
+  const [description, setDescription] = useState("")
+  const [city, setCity] = useState("")
+  const [street, setStreet] = useState("")
+  const [barangay, setBarangay] = useState("")
+  const [floorArea, setFloorArea] = useState("")
+  const [maxOccupants, setMaxOccupants] = useState(1)
+  const [bedrooms, setBedrooms] = useState(1)
+  const [bathrooms, setBathrooms] = useState(1)
+  const [floor, setFloor] = useState("")
+  const [amenities, setAmenities] = useState<string[]>([])
+  const [rules, setRules] = useState("No smoking. No pets. Curfew at 11 PM.")
+  const [price, setPrice] = useState("")
+  const [deposit, setDeposit] = useState("2")
+  const [advance, setAdvance] = useState("1")
+  const [minLease, setMinLease] = useState("3")
+  const [bills, setBills] = useState<string[]>(["electricity", "water"])
+  const [photos, setPhotos] = useState<PhotoEntry[]>([])
 
   const SAMPLE_PHOTOS = [
-    { url: "https://images.unsplash.com/photo-1633505765486-e404bbbec654?w=400&h=280&fit=crop&auto=format", file: "living-room.jpg" },
-    { url: "https://images.unsplash.com/photo-1702014857653-dcea938d51f0?w=400&h=280&fit=crop&auto=format", file: "bedroom.jpg" },
-    { url: "https://images.unsplash.com/photo-1652882860902-7c6b0f88ef23?w=400&h=280&fit=crop&auto=format", file: "desk-area.jpg" },
-    { url: "https://images.unsplash.com/photo-1702014862053-946a122b920d?w=400&h=280&fit=crop&auto=format", file: "kitchen.jpg" },
-  ];
+    {
+      url: "https://images.unsplash.com/photo-1633505765486-e404bbbec654?w=400&h=280&fit=crop&auto=format",
+      file: "living-room.jpg",
+    },
+    {
+      url: "https://images.unsplash.com/photo-1702014857653-dcea938d51f0?w=400&h=280&fit=crop&auto=format",
+      file: "bedroom.jpg",
+    },
+    {
+      url: "https://images.unsplash.com/photo-1652882860902-7c6b0f88ef23?w=400&h=280&fit=crop&auto=format",
+      file: "desk-area.jpg",
+    },
+    {
+      url: "https://images.unsplash.com/photo-1702014862053-946a122b920d?w=400&h=280&fit=crop&auto=format",
+      file: "kitchen.jpg",
+    },
+  ]
 
   function toggleAmenity(id: string) {
-    setAmenities((prev) => prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]);
+    setAmenities((prev) =>
+      prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id],
+    )
   }
   function toggleBill(id: string) {
-    setBills((prev) => prev.includes(id) ? prev.filter((b) => b !== id) : [...prev, id]);
+    setBills((prev) =>
+      prev.includes(id) ? prev.filter((b) => b !== id) : [...prev, id],
+    )
   }
   function addSamplePhoto(p: PhotoEntry) {
-    if (!photos.find((x) => x.file === p.file)) setPhotos((prev) => [...prev, p]);
+    if (!photos.find((x) => x.file === p.file))
+      setPhotos((prev) => [...prev, p])
   }
   function removePhoto(file: string) {
-    setPhotos((prev) => prev.filter((p) => p.file !== file));
+    setPhotos((prev) => prev.filter((p) => p.file !== file))
   }
 
   function canAdvance() {
-    if (step === 0) return !!propertyType;
-    if (step === 1) return title.trim() && city && street.trim();
-    if (step === 2) return amenities.length >= 1;
-    if (step === 3) return !!price && Number(price) > 0;
-    if (step === 4) return photos.length >= 1;
-    return true;
+    if (step === 0) return !!propertyType
+    if (step === 1) return title.trim() && city && street.trim()
+    if (step === 2) return amenities.length >= 1
+    if (step === 3) return !!price && Number(price) > 0
+    if (step === 4) return photos.length >= 1
+    return true
   }
 
   async function handleSubmit() {
-    const user = getStoredUser();
-    if (!user) { navigate("/login"); return; }
-    setSubmitting(true);
-    setError("");
+    const user = getStoredUser()
+    if (!user) {
+      navigate("/login")
+      return
+    }
+    setSubmitting(true)
+    setError("")
     try {
-      const location = [street, barangay, city].filter(Boolean).join(", ");
-      const amenityLabels = AMENITY_OPTIONS.filter((a) => amenities.includes(a.id)).map((a) => a.label);
-      const billLabels = BILL_OPTIONS.filter((b) => bills.includes(b.id)).map((b) => b.label);
+      const location = [street, barangay, city].filter(Boolean).join(", ")
+      const amenityLabels = AMENITY_OPTIONS.filter((a) =>
+        amenities.includes(a.id),
+      ).map((a) => a.label)
+      const billLabels = BILL_OPTIONS.filter((b) => bills.includes(b.id)).map(
+        (b) => b.label,
+      )
       await api.createListing(user.id, {
         title: title.trim(),
         description: description.trim(),
@@ -124,78 +170,184 @@ export default function AddListing() {
         tags: amenityLabels.slice(0, 8),
         photos: photos.map((p) => p.url),
         amenities: amenityLabels,
-        rules: rules ? rules.split("\n").map((r) => r.trim()).filter(Boolean) : [],
+        rules: rules
+          ? rules
+              .split("\n")
+              .map((r) => r.trim())
+              .filter(Boolean)
+          : [],
         currency: "₱",
         period: "mo",
-      } as any);
+      } as any)
       // bills/min lease/deposit not in API model directly; stored as part of description context not needed - listing created in DB
-      void billLabels; void deposit; void advance; void minLease; void floorArea; void bedrooms; void bathrooms; void maxOccupants; void floor;
-      setSubmitted(true);
+      void billLabels
+      void deposit
+      void advance
+      void minLease
+      void floorArea
+      void bedrooms
+      void bathrooms
+      void maxOccupants
+      void floor
+      setSubmitted(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to create listing");
+      setError(e instanceof Error ? e.message : "Failed to create listing")
     } finally {
-      setSubmitting(false);
+      setSubmitting(false)
     }
   }
 
   if (submitted) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white flex items-center justify-center px-5 pb-24">
+      <div className="min-h-dvh bg-gradient-to-br from-blue-50 to-white flex items-center justify-center px-5 pb-24">
         <div className="max-w-md w-full text-center space-y-6">
           <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto">
-            <svg viewBox="0 0 24 24" className="w-10 h-10 fill-none stroke-emerald-600" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              className="w-10 h-10 fill-none stroke-emerald-600"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <path d="m5 12 4 4L19 6" />
             </svg>
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Listing created</h1>
-            <p className="text-gray-500 mt-2 text-sm leading-relaxed">Your listing has been saved to the database and is now available based on its status.</p>
+            <h1 className="text-2xl font-bold text-gray-900">
+              Listing created
+            </h1>
+            <p className="text-gray-500 mt-2 text-sm leading-relaxed">
+              Your listing has been saved to the database and is now available
+              based on its status.
+            </p>
           </div>
           <div className="flex gap-3">
-            <button onClick={() => navigate("/my-listings")} className="flex-1 bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 transition-colors text-sm">My listings</button>
-            <button onClick={() => { setSubmitted(false); setStep(0); setPropertyType(""); setTitle(""); setDescription(""); setCity(""); setStreet(""); setBarangay(""); setAmenities([]); setPhotos([]); setPrice(""); }} className="flex-1 border border-gray-300 text-gray-700 font-semibold py-3 rounded-xl hover:bg-gray-50 transition-colors text-sm">Add another</button>
+            <button
+              onClick={() => navigate("/my-listings")}
+              className="flex-1 bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 transition-colors text-sm"
+            >
+              My listings
+            </button>
+            <button
+              onClick={() => {
+                setSubmitted(false)
+                setStep(0)
+                setPropertyType("")
+                setTitle("")
+                setDescription("")
+                setCity("")
+                setStreet("")
+                setBarangay("")
+                setAmenities([])
+                setPhotos([])
+                setPrice("")
+              }}
+              className="flex-1 border border-gray-300 text-gray-700 font-semibold py-3 rounded-xl hover:bg-gray-50 transition-colors text-sm"
+            >
+              Add another
+            </button>
           </div>
         </div>
         <BottomNav />
       </div>
-    );
+    )
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-32">
+    <div className="min-h-dvh bg-gray-50 pb-32">
       <header className="sticky top-0 z-40 bg-white border-b border-gray-100 shadow-sm">
         <div className="max-w-2xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between">
-          <button onClick={() => step > 0 ? setStep(step - 1) : navigate(-1 as any)} className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors">
-            <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current" aria-hidden="true"><path fillRule="evenodd" d="M9.707 16.707a1 1 0 0 1-1.414 0l-6-6a1 1 0 0 1 0-1.414l6-6a1 1 0 0 1 1.414 1.414L5.414 9H17a1 1 0 1 1 0 2H5.414l4.293 4.293a1 1 0 0 1 0 1.414z" clipRule="evenodd" /></svg>
+          <button
+            onClick={() => (step > 0 ? setStep(step - 1) : navigate(-1 as any))}
+            className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors"
+          >
+            <svg
+              viewBox="0 0 20 20"
+              className="w-4 h-4 fill-current"
+              aria-hidden="true"
+            >
+              <path
+                fillRule="evenodd"
+                d="M9.707 16.707a1 1 0 0 1-1.414 0l-6-6a1 1 0 0 1 0-1.414l6-6a1 1 0 0 1 1.414 1.414L5.414 9H17a1 1 0 1 1 0 2H5.414l4.293 4.293a1 1 0 0 1 0 1.414z"
+                clipRule="evenodd"
+              />
+            </svg>
             {step === 0 ? "Cancel" : "Back"}
           </button>
-          <span className="font-semibold text-gray-900 text-sm">Add listing</span>
-          <span className="text-xs text-gray-400">{step + 1} / {STEPS.length}</span>
+          <span className="font-semibold text-gray-900 text-sm">
+            Add listing
+          </span>
+          <span className="text-xs text-gray-400">
+            {step + 1} / {STEPS.length}
+          </span>
         </div>
-        <div className="h-1 bg-gray-100"><div className="h-full bg-blue-600 transition-all duration-300" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>
-        <div className="max-w-2xl mx-auto px-3 sm:px-5 py-2 flex gap-2 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
+        <div className="h-1 bg-gray-100">
+          <div
+            className="h-full bg-blue-600 transition-all duration-300"
+            style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+          />
+        </div>
+        <div
+          className="max-w-2xl mx-auto px-3 sm:px-5 py-2 flex gap-2 overflow-x-auto"
+          style={{ scrollbarWidth: "none" }}
+        >
           {STEPS.map((s, i) => (
-            <button key={s} onClick={() => i < step && setStep(i)} disabled={i > step} className={`shrink-0 text-xs font-medium px-3 py-1 rounded-full transition-colors ${i === step ? "bg-blue-600 text-white" : i < step ? "bg-blue-100 text-blue-700 hover:bg-blue-200 cursor-pointer" : "bg-gray-100 text-gray-400 cursor-default"}`}>
-              {i < step ? "✓ " : ""}{s}
+            <button
+              key={s}
+              onClick={() => i < step && setStep(i)}
+              disabled={i > step}
+              className={`shrink-0 text-xs font-medium px-3 py-1 rounded-full transition-colors ${
+                i === step
+                  ? "bg-blue-600 text-white"
+                  : i < step
+                    ? "bg-blue-100 text-blue-700 hover:bg-blue-200 cursor-pointer"
+                    : "bg-gray-100 text-gray-400 cursor-default"
+              }`}
+            >
+              {i < step ? "✓ " : ""}
+              {s}
             </button>
           ))}
         </div>
       </header>
 
       <div className="max-w-2xl mx-auto px-3 sm:px-5 py-5 sm:py-6 space-y-6">
-        {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3">{error}</div>}
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3">
+            {error}
+          </div>
+        )}
 
         {step === 0 && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">What type of property are you listing?</h1>
-              <p className="text-gray-500 text-sm mt-1">Choose the category that best describes your space.</p>
+              <h1 className="text-2xl font-bold text-gray-900">
+                What type of property are you listing?
+              </h1>
+              <p className="text-gray-500 text-sm mt-1">
+                Choose the category that best describes your space.
+              </p>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {PROPERTY_TYPES.map((t) => (
-                <button key={t.id} onClick={() => setPropertyType(t.id)} className={`p-4 rounded-2xl border-2 text-left transition-all ${propertyType === t.id ? "border-blue-600 bg-blue-50" : "border-gray-200 bg-white hover:border-blue-300"}`}>
+                <button
+                  key={t.id}
+                  onClick={() => setPropertyType(t.id)}
+                  className={`p-4 rounded-2xl border-2 text-left transition-all ${
+                    propertyType === t.id
+                      ? "border-blue-600 bg-blue-50"
+                      : "border-gray-200 bg-white hover:border-blue-300"
+                  }`}
+                >
                   <span className="text-3xl block mb-2">{t.icon}</span>
-                  <span className={`text-sm font-semibold ${propertyType === t.id ? "text-blue-700" : "text-gray-800"}`}>{t.label}</span>
+                  <span
+                    className={`text-sm font-semibold ${
+                      propertyType === t.id ? "text-blue-700" : "text-gray-800"
+                    }`}
+                  >
+                    {t.label}
+                  </span>
                 </button>
               ))}
             </div>
@@ -205,27 +357,131 @@ export default function AddListing() {
         {step === 1 && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Tell us about your space</h1>
-              <p className="text-gray-500 text-sm mt-1">Fill in the basic information about your listing.</p>
+              <h1 className="text-2xl font-bold text-gray-900">
+                Tell us about your space
+              </h1>
+              <p className="text-gray-500 text-sm mt-1">
+                Fill in the basic information about your listing.
+              </p>
             </div>
             <div className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100 overflow-hidden shadow-sm">
-              <div className="p-4 space-y-1.5"><label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Listing title *</label><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Modern Studio Unit near BGC" className="w-full text-sm text-gray-900 placeholder-gray-400 focus:outline-none" /></div>
-              <div className="p-4 space-y-1.5"><label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Description</label><textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe the unit, its surroundings, and what makes it special…" rows={4} className="w-full text-sm text-gray-900 placeholder-gray-400 focus:outline-none resize-none" /></div>
-              <div className="p-4 space-y-1.5"><label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">City / Area *</label><select value={city} onChange={(e) => setCity(e.target.value)} className="w-full text-sm text-gray-900 focus:outline-none bg-transparent"><option value="">Select city…</option>{CITIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
-              <div className="p-4 space-y-1.5"><label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Barangay</label><input value={barangay} onChange={(e) => setBarangay(e.target.value)} placeholder="e.g. Barangay Poblacion" className="w-full text-sm text-gray-900 placeholder-gray-400 focus:outline-none" /></div>
-              <div className="p-4 space-y-1.5"><label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Street address *</label><input value={street} onChange={(e) => setStreet(e.target.value)} placeholder="e.g. 123 Rizal St." className="w-full text-sm text-gray-900 placeholder-gray-400 focus:outline-none" /></div>
+              <div className="p-4 space-y-1.5">
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  Listing title *
+                </label>
+                <input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Modern Studio Unit near BGC"
+                  className="w-full text-sm text-gray-900 placeholder-gray-400 focus:outline-none"
+                />
+              </div>
+              <div className="p-4 space-y-1.5">
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  Description
+                </label>
+                <textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Describe the unit, its surroundings, and what makes it special…"
+                  rows={4}
+                  className="w-full text-sm text-gray-900 placeholder-gray-400 focus:outline-none resize-none"
+                />
+              </div>
+              <div className="p-4 space-y-1.5">
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  City / Area *
+                </label>
+                <select
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  className="w-full text-sm text-gray-900 focus:outline-none bg-transparent"
+                >
+                  <option value="">Select city…</option>
+                  {CITIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="p-4 space-y-1.5">
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  Barangay
+                </label>
+                <input
+                  value={barangay}
+                  onChange={(e) => setBarangay(e.target.value)}
+                  placeholder="e.g. Barangay Poblacion"
+                  className="w-full text-sm text-gray-900 placeholder-gray-400 focus:outline-none"
+                />
+              </div>
+              <div className="p-4 space-y-1.5">
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  Street address *
+                </label>
+                <input
+                  value={street}
+                  onChange={(e) => setStreet(e.target.value)}
+                  placeholder="e.g. 123 Rizal St."
+                  className="w-full text-sm text-gray-900 placeholder-gray-400 focus:outline-none"
+                />
+              </div>
               <div className="p-4 grid grid-cols-2 gap-4">
-                <div className="space-y-1.5"><label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Floor / Unit no.</label><input value={floor} onChange={(e) => setFloor(e.target.value)} placeholder="e.g. 8F-02" className="w-full text-sm text-gray-900 placeholder-gray-400 focus:outline-none" /></div>
-                <div className="space-y-1.5"><label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Floor area (sqm)</label><input type="number" value={floorArea} onChange={(e) => setFloorArea(e.target.value)} placeholder="e.g. 28" className="w-full text-sm text-gray-900 placeholder-gray-400 focus:outline-none" /></div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                    Floor / Unit no.
+                  </label>
+                  <input
+                    value={floor}
+                    onChange={(e) => setFloor(e.target.value)}
+                    placeholder="e.g. 8F-02"
+                    className="w-full text-sm text-gray-900 placeholder-gray-400 focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                    Floor area (sqm)
+                  </label>
+                  <input
+                    type="number"
+                    value={floorArea}
+                    onChange={(e) => setFloorArea(e.target.value)}
+                    placeholder="e.g. 28"
+                    className="w-full text-sm text-gray-900 placeholder-gray-400 focus:outline-none"
+                  />
+                </div>
               </div>
               <div className="p-4 grid grid-cols-1 min-[380px]:grid-cols-3 gap-4">
-                {[{ label: "Bedrooms", value: bedrooms, set: setBedrooms }, { label: "Bathrooms", value: bathrooms, set: setBathrooms }, { label: "Max tenants", value: maxOccupants, set: setMaxOccupants }].map((f) => (
+                {[
+                  { label: "Bedrooms", value: bedrooms, set: setBedrooms },
+                  { label: "Bathrooms", value: bathrooms, set: setBathrooms },
+                  {
+                    label: "Max tenants",
+                    value: maxOccupants,
+                    set: setMaxOccupants,
+                  },
+                ].map((f) => (
                   <div key={f.label} className="space-y-2">
-                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">{f.label}</label>
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                      {f.label}
+                    </label>
                     <div className="flex items-center gap-2">
-                      <button onClick={() => f.set(Math.max(1, f.value - 1))} className="w-7 h-7 rounded-full border border-gray-300 text-gray-600 hover:border-blue-500 hover:text-blue-600 text-lg leading-none flex items-center justify-center transition-colors">−</button>
-                      <span className="text-sm font-semibold text-gray-900 w-4 text-center">{f.value}</span>
-                      <button onClick={() => f.set(f.value + 1)} className="w-7 h-7 rounded-full border border-gray-300 text-gray-600 hover:border-blue-500 hover:text-blue-600 text-lg leading-none flex items-center justify-center transition-colors">+</button>
+                      <button
+                        onClick={() => f.set(Math.max(1, f.value - 1))}
+                        className="w-7 h-7 rounded-full border border-gray-300 text-gray-600 hover:border-blue-500 hover:text-blue-600 text-lg leading-none flex items-center justify-center transition-colors"
+                      >
+                        −
+                      </button>
+                      <span className="text-sm font-semibold text-gray-900 w-4 text-center">
+                        {f.value}
+                      </span>
+                      <button
+                        onClick={() => f.set(f.value + 1)}
+                        className="w-7 h-7 rounded-full border border-gray-300 text-gray-600 hover:border-blue-500 hover:text-blue-600 text-lg leading-none flex items-center justify-center transition-colors"
+                      >
+                        +
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -237,23 +493,48 @@ export default function AddListing() {
         {step === 2 && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">What does your space offer?</h1>
-              <p className="text-gray-500 text-sm mt-1">Select amenities available in your unit.</p>
+              <h1 className="text-2xl font-bold text-gray-900">
+                What does your space offer?
+              </h1>
+              <p className="text-gray-500 text-sm mt-1">
+                Select amenities available in your unit.
+              </p>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               {AMENITY_OPTIONS.map((a) => {
-                const on = amenities.includes(a.id);
+                const on = amenities.includes(a.id)
                 return (
-                  <button key={a.id} onClick={() => toggleAmenity(a.id)} className={`flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-left transition-all ${on ? "border-blue-600 bg-blue-50" : "border-gray-200 bg-white hover:border-blue-300"}`}>
+                  <button
+                    key={a.id}
+                    onClick={() => toggleAmenity(a.id)}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-left transition-all ${
+                      on
+                        ? "border-blue-600 bg-blue-50"
+                        : "border-gray-200 bg-white hover:border-blue-300"
+                    }`}
+                  >
                     <span className="text-xl shrink-0">{a.icon}</span>
-                    <span className={`text-sm font-medium ${on ? "text-blue-700" : "text-gray-700"}`}>{a.label}</span>
+                    <span
+                      className={`text-sm font-medium ${
+                        on ? "text-blue-700" : "text-gray-700"
+                      }`}
+                    >
+                      {a.label}
+                    </span>
                   </button>
-                );
+                )
               })}
             </div>
             <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-2 shadow-sm">
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">House rules</label>
-              <textarea value={rules} onChange={(e) => setRules(e.target.value)} rows={4} className="w-full text-sm text-gray-900 focus:outline-none resize-none placeholder-gray-400" />
+              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                House rules
+              </label>
+              <textarea
+                value={rules}
+                onChange={(e) => setRules(e.target.value)}
+                rows={4}
+                className="w-full text-sm text-gray-900 focus:outline-none resize-none placeholder-gray-400"
+              />
             </div>
           </div>
         )}
@@ -261,29 +542,83 @@ export default function AddListing() {
         {step === 3 && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Set your pricing</h1>
-              <p className="text-gray-500 text-sm mt-1">All amounts in Philippine Peso (₱).</p>
+              <h1 className="text-2xl font-bold text-gray-900">
+                Set your pricing
+              </h1>
+              <p className="text-gray-500 text-sm mt-1">
+                All amounts in Philippine Peso (₱).
+              </p>
             </div>
             <div className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100 overflow-hidden shadow-sm">
               <div className="p-4 space-y-2">
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Monthly rent *</label>
-                <div className="flex items-center gap-2"><span className="text-xl font-bold text-gray-400">₱</span><input type="number" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0" className="flex-1 text-2xl font-bold text-gray-900 focus:outline-none placeholder-gray-200" /></div>
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  Monthly rent *
+                </label>
+                <div className="flex items-center gap-2">
+                  <span className="text-xl font-bold text-gray-400">₱</span>
+                  <input
+                    type="number"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    placeholder="0"
+                    className="flex-1 text-2xl font-bold text-gray-900 focus:outline-none placeholder-gray-200"
+                  />
+                </div>
               </div>
               <div className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {[{ label: "Security deposit", sub: "months", value: deposit, set: setDeposit }, { label: "Advance rent", sub: "months", value: advance, set: setAdvance }, { label: "Minimum lease", sub: "months", value: minLease, set: setMinLease }].map((f) => (
+                {[
+                  {
+                    label: "Security deposit",
+                    sub: "months",
+                    value: deposit,
+                    set: setDeposit,
+                  },
+                  {
+                    label: "Advance rent",
+                    sub: "months",
+                    value: advance,
+                    set: setAdvance,
+                  },
+                  {
+                    label: "Minimum lease",
+                    sub: "months",
+                    value: minLease,
+                    set: setMinLease,
+                  },
+                ].map((f) => (
                   <div key={f.label} className="space-y-1.5">
-                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide leading-tight">{f.label}</label>
-                    <div className="flex items-center gap-1"><input type="number" value={f.value} onChange={(e) => f.set(e.target.value)} className="w-12 text-sm font-bold text-gray-900 border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500" /><span className="text-xs text-gray-400">{f.sub}</span></div>
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide leading-tight">
+                      {f.label}
+                    </label>
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="number"
+                        value={f.value}
+                        onChange={(e) => f.set(e.target.value)}
+                        className="w-12 text-sm font-bold text-gray-900 border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <span className="text-xs text-gray-400">{f.sub}</span>
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
             <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-3 shadow-sm">
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Bills included in rent</label>
+              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                Bills included in rent
+              </label>
               <div className="space-y-2">
                 {BILL_OPTIONS.map((b) => (
-                  <label key={b.id} className="flex items-center gap-3 cursor-pointer group">
-                    <input type="checkbox" checked={bills.includes(b.id)} onChange={() => toggleBill(b.id)} className="w-4 h-4 accent-blue-600" />
+                  <label
+                    key={b.id}
+                    className="flex items-center gap-3 cursor-pointer group"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={bills.includes(b.id)}
+                      onChange={() => toggleBill(b.id)}
+                      className="w-4 h-4 accent-blue-600"
+                    />
                     <span className="text-sm text-gray-700">{b.label}</span>
                   </label>
                 ))}
@@ -295,31 +630,72 @@ export default function AddListing() {
         {step === 4 && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Add photos of your space</h1>
-              <p className="text-gray-500 text-sm mt-1">At least 1 photo required. You can add sample images or paste URLs are not supported here; use samples for now if needed.</p>
+              <h1 className="text-2xl font-bold text-gray-900">
+                Add photos of your space
+              </h1>
+              <p className="text-gray-500 text-sm mt-1">
+                At least 1 photo required. You can add sample images or paste
+                URLs are not supported here; use samples for now if needed.
+              </p>
             </div>
             {photos.length > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {photos.map((p, i) => (
-                  <div key={p.file} className="relative group rounded-xl overflow-hidden aspect-video bg-gray-100">
-                    <img src={p.url} alt={p.file} className="w-full h-full object-cover" />
-                    {i === 0 && <span className="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">Cover</span>}
-                    <button onClick={() => removePhoto(p.file)} className="absolute top-2 right-2 w-6 h-6 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs">✕</button>
+                  <div
+                    key={p.file}
+                    className="relative group rounded-xl overflow-hidden aspect-video bg-gray-100"
+                  >
+                    <img
+                      src={p.url}
+                      alt={p.file}
+                      className="w-full h-full object-cover"
+                    />
+                    {i === 0 && (
+                      <span className="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                        Cover
+                      </span>
+                    )}
+                    <button
+                      onClick={() => removePhoto(p.file)}
+                      className="absolute top-2 right-2 w-6 h-6 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs"
+                    >
+                      ✕
+                    </button>
                   </div>
                 ))}
               </div>
             )}
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Add sample photos</p>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
+                Add sample photos
+              </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {SAMPLE_PHOTOS.map((p) => {
-                  const added = photos.find((x) => x.file === p.file);
+                  const added = photos.find((x) => x.file === p.file)
                   return (
-                    <button key={p.file} onClick={() => added ? removePhoto(p.file) : addSamplePhoto(p)} className={`relative rounded-xl overflow-hidden aspect-video border-2 transition-all ${added ? "border-blue-600" : "border-transparent hover:border-blue-300"}`}>
-                      <img src={p.url} alt="" className="w-full h-full object-cover" />
-                      {added && <div className="absolute inset-0 bg-blue-600/30 flex items-center justify-center text-white font-bold">✓</div>}
+                    <button
+                      key={p.file}
+                      onClick={() =>
+                        added ? removePhoto(p.file) : addSamplePhoto(p)
+                      }
+                      className={`relative rounded-xl overflow-hidden aspect-video border-2 transition-all ${
+                        added
+                          ? "border-blue-600"
+                          : "border-transparent hover:border-blue-300"
+                      }`}
+                    >
+                      <img
+                        src={p.url}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                      {added && (
+                        <div className="absolute inset-0 bg-blue-600/30 flex items-center justify-center text-white font-bold">
+                          ✓
+                        </div>
+                      )}
                     </button>
-                  );
+                  )
                 })}
               </div>
             </div>
@@ -329,22 +705,49 @@ export default function AddListing() {
         {step === 5 && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Review your listing</h1>
-              <p className="text-gray-500 text-sm mt-1">Double-check everything before submitting to the database.</p>
+              <h1 className="text-2xl font-bold text-gray-900">
+                Review your listing
+              </h1>
+              <p className="text-gray-500 text-sm mt-1">
+                Double-check everything before submitting to the database.
+              </p>
             </div>
-            {photos[0] && <div className="rounded-2xl overflow-hidden aspect-video"><img src={photos[0].url} alt="Cover" className="w-full h-full object-cover" /></div>}
+            {photos[0] && (
+              <div className="rounded-2xl overflow-hidden aspect-video">
+                <img
+                  src={photos[0].url}
+                  alt="Cover"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
             <div className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100 shadow-sm overflow-hidden">
               {[
-                { label: "Type", value: PROPERTY_TYPES.find((t) => t.id === propertyType)?.label },
+                {
+                  label: "Type",
+                  value: PROPERTY_TYPES.find((t) => t.id === propertyType)
+                    ?.label,
+                },
                 { label: "Title", value: title },
-                { label: "Location", value: [street, barangay, city].filter(Boolean).join(", ") },
-                { label: "Monthly rent", value: price ? `₱${Number(price).toLocaleString()}` : "—" },
+                {
+                  label: "Location",
+                  value: [street, barangay, city].filter(Boolean).join(", "),
+                },
+                {
+                  label: "Monthly rent",
+                  value: price ? `₱${Number(price).toLocaleString()}` : "—",
+                },
                 { label: "Amenities", value: `${amenities.length} selected` },
                 { label: "Photos", value: `${photos.length} added` },
               ].map((row) => (
-                <div key={row.label} className="flex items-center justify-between px-4 py-3 text-sm">
+                <div
+                  key={row.label}
+                  className="flex items-center justify-between px-4 py-3 text-sm"
+                >
                   <span className="text-gray-500">{row.label}</span>
-                  <span className="font-semibold text-gray-900 text-right max-w-[60%]">{row.value || "—"}</span>
+                  <span className="font-semibold text-gray-900 text-right max-w-[60%]">
+                    {row.value || "—"}
+                  </span>
                 </div>
               ))}
             </div>
@@ -354,16 +757,35 @@ export default function AddListing() {
 
       <div className="fixed bottom-16 left-0 right-0 z-40 bg-white border-t border-gray-100 px-5 py-3">
         <div className="max-w-2xl mx-auto flex gap-3">
-          {step > 0 && <button onClick={() => setStep(step - 1)} className="flex-1 border border-gray-300 text-gray-700 font-semibold py-3 rounded-xl hover:bg-gray-50 transition-colors text-sm">Back</button>}
+          {step > 0 && (
+            <button
+              onClick={() => setStep(step - 1)}
+              className="flex-1 border border-gray-300 text-gray-700 font-semibold py-3 rounded-xl hover:bg-gray-50 transition-colors text-sm"
+            >
+              Back
+            </button>
+          )}
           {step < STEPS.length - 1 ? (
-            <button onClick={() => canAdvance() && setStep(step + 1)} disabled={!canAdvance()} className="flex-1 bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors text-sm">Continue</button>
+            <button
+              onClick={() => canAdvance() && setStep(step + 1)}
+              disabled={!canAdvance()}
+              className="flex-1 bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors text-sm"
+            >
+              Continue
+            </button>
           ) : (
-            <button onClick={handleSubmit} disabled={submitting} className="flex-1 bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 disabled:bg-blue-300 transition-colors text-sm">{submitting ? "Saving…" : "Submit listing"}</button>
+            <button
+              onClick={handleSubmit}
+              disabled={submitting}
+              className="flex-1 bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 disabled:bg-blue-300 transition-colors text-sm"
+            >
+              {submitting ? "Saving…" : "Submit listing"}
+            </button>
           )}
         </div>
       </div>
 
       <BottomNav />
     </div>
-  );
+  )
 }

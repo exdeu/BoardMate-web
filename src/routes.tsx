@@ -1,21 +1,21 @@
-import { createBrowserRouter } from "react-router";
-import AdminRoute from "./components/AdminRoute";
-import MemberRoute from "./components/MemberRoute";
-import AdminCompliance from "./pages/AdminCompliance";
-import Landing from "./pages/Landing";
-import Dashboard from "./pages/Dashboard";
-import Home from "./pages/Home";
-import Login from "./pages/Login";
-import Profile from "./pages/Profile";
-import ListingDetail from "./pages/ListingDetail";
-import Messages from "./pages/Messages";
-import Register from "./pages/Register";
-import AddListing from "./pages/AddListing";
-import Analytics from "./pages/Analytics";
-import BookingConfirmation from "./pages/BookingConfirmation";
-import MyListings from "./pages/MyListings";
-import Notifications from "./pages/Notifications";
-import BookingDetail from "./pages/BookingDetail";
+import { createBrowserRouter } from "react-router"
+import AdminRoute from "./components/AdminRoute"
+import MemberRoute from "./components/MemberRoute"
+import AdminCompliance from "./pages/AdminCompliance"
+import Landing from "./pages/Landing"
+import Dashboard from "./pages/Dashboard"
+import Home from "./pages/Home"
+import Login from "./pages/Login"
+import Profile from "./pages/Profile"
+import ListingDetail from "./pages/ListingDetail"
+import Messages from "./pages/Messages"
+import Register from "./pages/Register"
+import AddListing from "./pages/AddListing"
+import Analytics from "./pages/Analytics"
+import BookingConfirmation from "./pages/BookingConfirmation"
+import MyListings from "./pages/MyListings"
+import Notifications from "./pages/Notifications"
+import BookingDetail from "./pages/BookingDetail"
 
 export const router = createBrowserRouter([
   {
@@ -39,6 +39,10 @@ export const router = createBrowserRouter([
   },
   {
     path: "/admin",
-    Component: () => <AdminRoute><AdminCompliance /></AdminRoute>,
+    Component: () => (
+      <AdminRoute>
+        <AdminCompliance />
+      </AdminRoute>
+    ),
   },
-]);
+])
