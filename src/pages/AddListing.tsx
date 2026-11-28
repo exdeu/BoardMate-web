@@ -155,7 +155,7 @@ export default function AddListing() {
       return
     }
     if (!isOwner(user)) {
-      navigate("/listings")
+      navigate("/bookings")
       return
     }
     setSubmitting(true)

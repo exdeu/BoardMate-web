@@ -27,5 +27,5 @@ export function getHomePath(role: AppRole): string {
   if (role === "owner") return "/dashboard";
   if (role === "customer") return "/bookings";
   if (role === "admin") return "/admin";
-  return "/listings";
+  return "/login";
 }

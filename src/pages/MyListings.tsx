@@ -137,7 +137,7 @@ export default function MyListings() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-3 sm:px-5 py-5 sm:py-6 space-y-5 sm:space-y-6">
+      <main className="max-w-6xl mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-4 sm:space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-blue-600">
@@ -154,7 +154,7 @@ export default function MyListings() {
             {counts.pending > 0 && (
               <button
                 onClick={() => setFilter("pending")}
-                className="inline-flex items-center gap-2 text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-xl hover:bg-amber-100 transition-colors"
+                className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl hover:bg-amber-100 transition-colors"
               >
                 <span className="w-2 h-2 bg-amber-500 rounded-full" />
                 {counts.pending} booking confirmations need review
@@ -163,7 +163,7 @@ export default function MyListings() {
             {counts.issues > 0 && (
               <button
                 onClick={() => setFilter("issues")}
-                className="inline-flex items-center gap-2 text-sm font-semibold text-red-700 bg-red-50 border border-red-200 px-4 py-2.5 rounded-xl hover:bg-red-100 transition-colors"
+                className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-red-700 bg-red-50 border border-red-200 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl hover:bg-red-100 transition-colors"
               >
                 <span className="w-2 h-2 bg-red-500 rounded-full" />
                 {counts.issues} listing{counts.issues > 1 ? "s" : ""} need
@@ -173,7 +173,7 @@ export default function MyListings() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
           {([
             {
               id: "all",
@@ -214,16 +214,16 @@ export default function MyListings() {
             <button
               key={item.id}
               onClick={() => setFilter(item.id)}
-              className={`text-left rounded-2xl border p-4 sm:p-5 transition-all ${item.surface} ${
+              className={`text-left rounded-2xl border p-3 sm:p-4 transition-all ${item.surface} ${
                 filter === item.id
                   ? "border-blue-500 ring-2 ring-blue-100"
                   : "border-gray-100 hover:border-blue-200"
               }`}
             >
-              <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+              <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-gray-400 truncate">
                 {item.label}
               </p>
-              <p className={`text-3xl font-bold mt-2 ${item.color}`}>
+              <p className={`text-2xl sm:text-3xl font-bold mt-1 sm:mt-2 ${item.color}`}>
                 {item.count}
               </p>
             </button>
@@ -257,15 +257,15 @@ export default function MyListings() {
         </div>
 
         {loading ? (
-          <div className="bg-white border border-gray-100 rounded-2xl p-12 text-center text-gray-500">
+          <div className="bg-white border border-gray-100 rounded-2xl p-8 sm:p-12 text-center text-gray-500">
             Loading listings…
           </div>
         ) : error ? (
-          <div className="bg-white border border-red-100 rounded-2xl p-12 text-center text-red-600">
+          <div className="bg-white border border-red-100 rounded-2xl p-8 sm:p-12 text-center text-red-600">
             {error}
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
+          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-5">
             {visibleListings.map((listing) => {
               const image =
                 listing.photos?.[0] ??
@@ -292,32 +292,32 @@ export default function MyListings() {
                     onClick={() => openListing(listing)}
                     className="w-full text-left"
                   >
-                    <div className="relative h-44 bg-gray-100">
+                    <div className="relative h-32 sm:h-44 bg-gray-100">
                       <img
                         src={image}
                         alt={listing.title}
                         className="w-full h-full object-cover"
                       />
                       <span
-                        className={`absolute top-3 left-3 text-xs font-bold px-2.5 py-1 rounded-full border capitalize ${STATUS_STYLES[status] ?? STATUS_STYLES.vacant}`}
+                        className={`absolute top-2 left-2 sm:top-3 sm:left-3 text-[10px] sm:text-xs font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full border capitalize ${STATUS_STYLES[status] ?? STATUS_STYLES.vacant}`}
                       >
                         {status}
                       </span>
                       <span
-                        className={`absolute top-3 right-3 text-[10px] font-bold px-2 py-1 rounded-full border ${verification.meta.badge}`}
+                        className={`absolute top-2 right-2 sm:top-3 sm:right-3 text-[10px] font-bold px-2 py-0.5 sm:py-1 rounded-full border ${verification.meta.badge}`}
                       >
                         {verification.meta.label}
                       </span>
-                      <span className="absolute bottom-3 left-3 text-sm font-bold text-gray-900 bg-white/95 backdrop-blur px-3 py-1.5 rounded-full shadow-sm">
+                      <span className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 text-xs sm:text-sm font-bold text-gray-900 bg-white/95 backdrop-blur px-2 py-1 sm:px-3 sm:py-1.5 rounded-full shadow-sm">
                         ₱{Number(listing.price ?? 0).toLocaleString()}
-                        <span className="text-xs font-medium text-gray-400">
+                        <span className="text-[10px] sm:text-xs font-medium text-gray-400">
                           /mo
                         </span>
                       </span>
                     </div>
                     {issues.length > 0 && (
                       <div
-                        className={`mx-3 mt-3 rounded-xl border px-3 py-2 text-left ${
+                        className={`mx-2 mt-2 sm:mx-3 sm:mt-3 rounded-xl border px-2.5 py-1.5 sm:px-3 sm:py-2 text-left ${
                           blocked
                             ? "border-red-200 bg-red-50"
                             : "border-amber-200 bg-amber-50"
@@ -341,18 +341,18 @@ export default function MyListings() {
                         )}
                       </div>
                     )}
-                    <div className="p-4">
-                      <p className="text-xs font-mono text-gray-400">
+                    <div className="p-3 sm:p-4">
+                      <p className="text-[10px] sm:text-xs font-mono text-gray-400">
                         {listing.reference ?? `LIST-${listing.id}`}
                       </p>
-                      <h2 className="font-bold text-gray-900 mt-1 line-clamp-1">
+                      <h2 className="text-sm sm:text-base font-bold text-gray-900 mt-0.5 sm:mt-1 line-clamp-1">
                         {listing.title}
                       </h2>
-                      <p className="text-sm text-gray-500 mt-1 line-clamp-1">
+                      <p className="text-xs sm:text-sm text-gray-500 mt-0.5 sm:mt-1 line-clamp-1">
                         {listing.location}
                       </p>
                       <div
-                        className={`mt-4 rounded-xl p-3 ${
+                        className={`mt-3 sm:mt-4 rounded-xl p-2.5 sm:p-3 ${
                           status === "pending"
                             ? "bg-amber-50"
                             : status === "renting"
@@ -379,10 +379,10 @@ export default function MyListings() {
                       </div>
                     </div>
                   </button>
-                  <div className="px-4 pb-4 flex gap-2">
+                  <div className="px-3 pb-3 sm:px-4 sm:pb-4 flex gap-2">
                     <button
                       onClick={() => openListing(listing)}
-                      className={`flex-1 text-sm font-semibold py-2.5 rounded-xl transition-colors ${
+                      className={`flex-1 text-xs sm:text-sm font-semibold py-2 sm:py-2.5 rounded-xl transition-colors ${
                         status === "pending"
                           ? "bg-blue-600 text-white hover:bg-blue-700"
                           : "border border-gray-200 text-gray-700 hover:bg-gray-50"
@@ -396,7 +396,7 @@ export default function MyListings() {
                     </button>
                     <button
                       onClick={() => navigate("/messages")}
-                      className="w-10 h-10 border border-gray-200 text-gray-500 rounded-xl flex items-center justify-center hover:text-blue-600 hover:bg-blue-50 hover:border-blue-200 transition-colors"
+                      className="w-9 h-9 sm:w-10 sm:h-10 border border-gray-200 text-gray-500 rounded-xl flex items-center justify-center hover:text-blue-600 hover:bg-blue-50 hover:border-blue-200 transition-colors"
                       aria-label="Open messages"
                     >
                       <svg
@@ -418,7 +418,7 @@ export default function MyListings() {
         )}
 
         {!loading && !error && visibleListings.length === 0 && (
-          <div className="bg-white border border-gray-100 rounded-2xl p-12 text-center">
+          <div className="bg-white border border-gray-100 rounded-2xl p-8 sm:p-12 text-center">
             <p className="font-semibold text-gray-900">No listings found</p>
             <p className="text-sm text-gray-500 mt-1">
               Try another status or search term, or add a listing in the

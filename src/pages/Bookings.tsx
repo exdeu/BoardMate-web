@@ -113,7 +113,7 @@ export default function Bookings() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-3 sm:px-5 py-5 sm:py-7 space-y-5 sm:space-y-6">
+      <main className="max-w-6xl mx-auto px-3 sm:px-5 py-4 sm:py-5 space-y-4 sm:space-y-5">
         <div>
           <p className="text-sm font-semibold text-blue-600">{owner ? "Owner workspace" : "Renter workspace"}</p>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">
@@ -126,7 +126,7 @@ export default function Bookings() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           {([
             { id: "all" as Filter, label: "All bookings", count: counts.all, color: "text-gray-900", surface: "bg-white" },
             { id: "pending" as Filter, label: "Pending", count: counts.pending, color: "text-amber-600", surface: "bg-amber-50/70" },
@@ -136,10 +136,10 @@ export default function Bookings() {
             <button
               key={item.id}
               onClick={() => setFilter(item.id)}
-              className={`text-left rounded-2xl border p-4 sm:p-5 transition-all ${item.surface} ${filter === item.id ? "border-blue-500 ring-2 ring-blue-100" : "border-gray-100 hover:border-blue-200"}`}
+              className={`text-left rounded-2xl border p-3 sm:p-4 transition-all ${item.surface} ${filter === item.id ? "border-blue-500 ring-2 ring-blue-100" : "border-gray-100 hover:border-blue-200"}`}
             >
               <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">{item.label}</p>
-              <p className={`text-3xl font-bold mt-2 ${item.color}`}>{item.count}</p>
+              <p className={`text-2xl font-bold mt-1.5 ${item.color}`}>{item.count}</p>
             </button>
           ))}
         </div>
@@ -149,7 +149,7 @@ export default function Bookings() {
             <button
               key={item.id}
               onClick={() => setFilter(item.id)}
-              className={`shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${filter === item.id ? "bg-blue-600 text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`}
+              className={`shrink-0 px-3 py-1.5 rounded-xl text-sm font-medium transition-colors ${filter === item.id ? "bg-blue-600 text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`}
             >
               {item.label}
               <span className={`ml-1.5 text-xs ${filter === item.id ? "text-blue-100" : "text-gray-400"}`}>{counts[item.id]}</span>
@@ -158,32 +158,32 @@ export default function Bookings() {
         </div>
 
         {loading ? (
-          <div className="bg-white border border-gray-100 rounded-2xl p-12 text-center text-gray-500">Loading bookings…</div>
+          <div className="bg-white border border-gray-100 rounded-2xl p-10 text-center text-gray-500">Loading bookings…</div>
         ) : error ? (
-          <div className="bg-white border border-red-100 rounded-2xl p-12 text-center text-red-600">{error}</div>
+          <div className="bg-white border border-red-100 rounded-2xl p-10 text-center text-red-600">{error}</div>
         ) : visibleBookings.length === 0 ? (
-          <div className="bg-white border border-dashed border-gray-200 rounded-2xl p-12 text-center">
+          <div className="bg-white border border-dashed border-gray-200 rounded-2xl p-10 text-center">
             <p className="font-semibold text-gray-900">No bookings found</p>
             <p className="text-sm text-gray-500 mt-1">
               {filter === "all" ? "Booking requests will appear here." : "Try another status filter."}
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {visibleBookings.map((booking) => {
               const pending = booking.status.toLowerCase() === "pending";
               const busy = updatingId === booking.id;
               return (
                 <article key={booking.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                  <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                    <div className="min-w-0 space-y-2">
+                  <div className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                    <div className="min-w-0 space-y-1.5">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs font-mono text-gray-400">{booking.reference}</span>
                         <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border capitalize ${STATUS_STYLES[booking.status] ?? "bg-gray-100 text-gray-600 border-gray-200"}`}>
                           {booking.status}
                         </span>
                       </div>
-                      <h2 className="font-bold text-gray-900 text-lg line-clamp-1">{booking.listingTitle}</h2>
+                      <h2 className="font-bold text-gray-900 text-base line-clamp-1">{booking.listingTitle}</h2>
                       <p className="text-sm text-gray-500">
                         {owner ? `Requested by ${booking.renterName}` : `Owner ${booking.ownerName}`}
                       </p>
@@ -202,17 +202,17 @@ export default function Bookings() {
                       { label: "Monthly rent", value: `₱${Number(booking.monthlyRent).toLocaleString()}` },
                       { label: "Renter", value: booking.renterName || "—" },
                     ].map((item) => (
-                      <div key={item.label} className="bg-white px-5 py-4">
+                      <div key={item.label} className="bg-white px-4 py-3">
                         <p className="text-xs text-gray-400">{item.label}</p>
                         <p className="text-sm font-semibold text-gray-900 mt-1 truncate">{item.value}</p>
                       </div>
                     ))}
                   </div>
 
-                  <div className="px-5 sm:px-6 py-4 flex flex-wrap items-center gap-2">
+                  <div className="px-4 sm:px-5 py-3 flex flex-wrap items-center gap-2">
                     <button
                       onClick={() => navigate(`/booking/${booking.id}`)}
-                      className="text-sm font-semibold px-4 py-2.5 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+                      className="text-sm font-semibold px-3.5 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition-colors"
                     >
                       View details
                     </button>
@@ -221,14 +221,14 @@ export default function Bookings() {
                         <button
                           disabled={busy}
                           onClick={() => void updateStatus(booking, "accepted")}
-                          className="text-sm font-semibold px-4 py-2.5 rounded-xl border border-emerald-200 text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 transition-colors"
+                          className="text-sm font-semibold px-3.5 py-2 rounded-xl border border-emerald-200 text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 transition-colors"
                         >
                           {busy ? "Updating…" : "Accept"}
                         </button>
                         <button
                           disabled={busy}
                           onClick={() => void updateStatus(booking, "declined")}
-                          className="text-sm font-semibold px-4 py-2.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-50 transition-colors"
+                          className="text-sm font-semibold px-3.5 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-50 transition-colors"
                         >
                           Decline
                         </button>
@@ -238,14 +238,14 @@ export default function Bookings() {
                       <button
                         disabled={busy}
                         onClick={() => void updateStatus(booking, "cancelled")}
-                        className="text-sm font-semibold px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                        className="text-sm font-semibold px-3.5 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 transition-colors"
                       >
                         {busy ? "Updating…" : "Cancel request"}
                       </button>
                     )}
                     <button
                       onClick={() => navigate("/messages")}
-                      className="ml-auto text-sm font-semibold px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:text-blue-600 hover:border-blue-200 transition-colors"
+                      className="ml-auto text-sm font-semibold px-3.5 py-2 rounded-xl border border-gray-200 text-gray-600 hover:text-blue-600 hover:border-blue-200 transition-colors"
                     >
                       Messages
                     </button>

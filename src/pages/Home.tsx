@@ -78,7 +78,7 @@ function ListingCard({ listing }: { listing: Listing }) {
       className="group cursor-pointer"
       onClick={() => navigate(`/listing/${listing.id}`)}
     >
-      <div className="relative rounded-2xl overflow-hidden aspect-square bg-blue-50 mb-3">
+      <div className="relative rounded-2xl overflow-hidden aspect-[5/4] bg-blue-50 mb-2">
         <img
           src={image}
           alt={listing.title}
@@ -92,13 +92,13 @@ function ListingCard({ listing }: { listing: Listing }) {
             e.stopPropagation()
             setFavorited(!favorited)
           }}
-          className="absolute top-3 right-3 p-1 hover:scale-110 transition-transform"
+          className="absolute top-2 right-2 p-1 hover:scale-110 transition-transform"
           aria-label={favorited ? "Remove from wishlist" : "Save listing"}
         >
           <HeartIcon filled={favorited} />
         </button>
         {isPubliclyVerified(listing) && (
-          <div className="absolute top-3 left-3 bg-blue-600 text-white text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm">
+          <div className="absolute top-2 left-2 bg-blue-600 text-white text-xs font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
             <svg
               viewBox="0 0 20 20"
               className="w-3 h-3 fill-white"
@@ -114,7 +114,7 @@ function ListingCard({ listing }: { listing: Listing }) {
           </div>
         )}
       </div>
-      <div className="space-y-1">
+      <div className="space-y-0.5">
         <div className="flex justify-between items-start gap-2">
           <p className="font-semibold text-gray-900 text-sm leading-snug line-clamp-2">
             {listing.title}
@@ -376,8 +376,8 @@ export default function Home() {
           {error}
         </main>
       ) : viewMode === "list" ? (
-        <main className="max-w-[1760px] mx-auto w-full flex-1 px-3 sm:px-6 md:px-10 py-5 sm:py-8">
-          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 sm:gap-x-6 gap-y-7 sm:gap-y-10">
+        <main className="max-w-[1760px] mx-auto w-full flex-1 px-3 sm:px-6 md:px-10 py-4 sm:py-6">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 sm:gap-x-4 gap-y-5 sm:gap-y-7">
             {filtered.map((listing) => (
               <div key={listing.id}>
                 <ListingCard listing={listing} />
@@ -409,49 +409,6 @@ export default function Home() {
       )}
 
       <BottomNav />
-
-      {viewMode === "list" && (
-        <footer className="mt-8 shrink-0 border-t border-gray-200 bg-gray-50 px-6 py-5 pb-20 md:px-10">
-          <div className="max-w-[1760px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-600">
-            <div className="flex flex-wrap items-center gap-4">
-              <span className="font-semibold text-blue-600">BoardMate</span>
-              <span>© 2026 BoardMate, Inc.</span>
-              <a
-                href="#"
-                className="hover:text-blue-600 hover:underline transition-colors"
-              >
-                Privacy
-              </a>
-              <a
-                href="#"
-                className="hover:text-blue-600 hover:underline transition-colors"
-              >
-                Terms
-              </a>
-              <a
-                href="#"
-                className="hover:text-blue-600 hover:underline transition-colors"
-              >
-                Safety
-              </a>
-              <a
-                href="#"
-                className="hover:text-blue-600 hover:underline transition-colors"
-              >
-                Support
-              </a>
-            </div>
-            <div className="flex items-center gap-4">
-              <button className="flex items-center gap-1.5 font-medium text-gray-700 hover:text-blue-600 transition-colors">
-                🌐 English (PH)
-              </button>
-              <button className="flex items-center gap-1 font-medium text-gray-700 hover:text-blue-600 transition-colors">
-                ₱ PHP
-              </button>
-            </div>
-          </div>
-        </footer>
-      )}
     </div>
   )
 }

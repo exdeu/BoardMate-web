@@ -10,7 +10,7 @@ import {
   type ListingReview,
 } from "../lib/api"
 import { getCoordinates, googleMapsUrl } from "../lib/map"
-import { isOwner } from "../lib/roles"
+import { isOwner, normalizeRole } from "../lib/roles"
 import {
   getListingIssues,
   getVerification,
@@ -265,6 +265,7 @@ export default function ListingDetail() {
   const currentUser = getStoredUser()
   const ownsListing = currentUser?.id === listing.ownerId
   const ownerRole = isOwner(currentUser)
+  const isCustomer = normalizeRole(currentUser?.role) === "customer"
   const verification = getVerification(listing)
   const pinnedLocation = getCoordinates(listing.latitude, listing.longitude)
 
@@ -281,12 +282,14 @@ export default function ListingDetail() {
               ? `This listing is ${verification.meta.label.toLowerCase()} by admin compliance and is not shown in public search.`
               : "This listing is still under review and is not shown to the public yet."}
           </p>
-          <button
-            onClick={() => navigate("/listings")}
-            className="w-full bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 transition-colors"
-          >
-            Back to listings
-          </button>
+          {isCustomer && (
+            <button
+              onClick={() => navigate("/listings")}
+              className="w-full bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 transition-colors"
+            >
+              Back to listings
+            </button>
+          )}
         </div>
         <BottomNav />
       </div>
@@ -297,12 +300,14 @@ export default function ListingDetail() {
     <div className="min-h-dvh bg-white pb-24">
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-100 shadow-sm">
         <div className="max-w-6xl mx-auto px-5 h-14 flex items-center justify-between gap-4">
-          <button
-            onClick={() => navigate("/listings")}
-            className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors"
-          >
-            ← Back to listings
-          </button>
+          {isCustomer && (
+            <button
+              onClick={() => navigate("/listings")}
+              className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors"
+            >
+              ← Back to listings
+            </button>
+          )}
           <div className="flex items-center gap-2">
             {ownsListing ? (
               <button

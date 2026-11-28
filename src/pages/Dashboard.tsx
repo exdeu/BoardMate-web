@@ -23,15 +23,17 @@ function StatCard({
   icon: string
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
-      <div className="flex items-center justify-between">
-        <span className="text-2xl">{icon}</span>
-      </div>
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4 space-y-1.5">
+      <span className="text-lg sm:text-xl">{icon}</span>
       <div>
-        <p className="text-2xl font-bold text-gray-900">{value}</p>
-        <p className="text-sm text-gray-500 mt-0.5">{label}</p>
+        <p className="text-lg sm:text-xl font-bold text-gray-900 leading-tight truncate">
+          {value}
+        </p>
+        <p className="text-[11px] sm:text-sm text-gray-500 mt-0.5 truncate">
+          {label}
+        </p>
       </div>
-      <p className="text-xs text-gray-400 border-t border-gray-50 pt-2">
+      <p className="hidden sm:block text-xs text-gray-400 border-t border-gray-50 pt-1.5">
         {sub}
       </p>
     </div>
@@ -127,18 +129,18 @@ export default function Dashboard() {
           )}
         </header>
 
-        <main className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5 pb-24 space-y-4 sm:space-y-6">
+        <main className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 pb-24 space-y-3 sm:space-y-4">
           {loading ? (
-            <div className="bg-white border border-gray-100 rounded-2xl p-10 text-center text-gray-500">
+            <div className="bg-white border border-gray-100 rounded-2xl p-8 text-center text-gray-500">
               Loading dashboard…
             </div>
           ) : error ? (
-            <div className="bg-white border border-red-100 rounded-2xl p-10 text-center text-red-600">
+            <div className="bg-white border border-red-100 rounded-2xl p-8 text-center text-red-600">
               {error}
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
                 <StatCard
                   icon="💰"
                   label="Monthly revenue"
@@ -166,7 +168,7 @@ export default function Dashboard() {
               </div>
 
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+                <div className="flex items-center justify-between px-3 py-2.5 sm:px-4 sm:py-3 border-b border-gray-100">
                   <h2 className="font-bold text-gray-900">Your listings</h2>
                   <button
                     onClick={() => navigate("/my-listings")}
@@ -177,14 +179,14 @@ export default function Dashboard() {
                 </div>
                 <div className="divide-y divide-gray-50">
                   {listings.length === 0 ? (
-                    <div className="px-5 py-10 text-center text-gray-500">
+                    <div className="px-4 py-6 sm:py-8 text-center text-gray-500">
                       No listings found in database.
                     </div>
                   ) : (
                     listings.slice(0, 8).map((p) => (
                       <div
                         key={p.id}
-                        className="flex items-center justify-between gap-4 px-5 py-4"
+                        className="flex items-center justify-between gap-3 px-3 py-2.5 sm:px-4 sm:py-3"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
@@ -222,7 +224,7 @@ export default function Dashboard() {
               </div>
 
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+                <div className="flex items-center justify-between px-3 py-2.5 sm:px-4 sm:py-3 border-b border-gray-100">
                   <h2 className="font-bold text-gray-900">Recent bookings</h2>
                   <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
                     {pendingBookings.length} pending
@@ -230,14 +232,14 @@ export default function Dashboard() {
                 </div>
                 <div className="divide-y divide-gray-50">
                   {bookings.length === 0 ? (
-                    <div className="px-5 py-10 text-center text-gray-500">
+                    <div className="px-4 py-6 sm:py-8 text-center text-gray-500">
                       No bookings found in database.
                     </div>
                   ) : (
                     bookings.slice(0, 10).map((b) => (
                       <div
                         key={b.id}
-                        className="flex items-start justify-between gap-4 px-5 py-4"
+                        className="flex items-start justify-between gap-3 px-3 py-2.5 sm:px-4 sm:py-3"
                       >
                         <div className="min-w-0">
                           <p className="font-semibold text-gray-900 truncate">
@@ -269,27 +271,17 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              <div className="grid md:grid-cols-2 gap-5 pb-24 md:pb-4">
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                  <h2 className="font-bold text-gray-900 mb-4">
+              <div className="grid md:grid-cols-2 gap-4 pb-24 md:pb-4">
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4">
+                  <h2 className="font-bold text-gray-900 text-sm sm:text-base mb-2 sm:mb-3">
                     Quick actions
                   </h2>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-2">
                     {[
                       {
                         icon: "🏠",
                         label: "Add new listing",
                         path: "/add-listing",
-                      },
-                      {
-                        icon: "🏘️",
-                        label: "Browse listings",
-                        path: "/listings",
-                      },
-                      {
-                        icon: "🗺️",
-                        label: "View on map",
-                        path: "/listings?view=map",
                       },
                       {
                         icon: "📊",
@@ -307,9 +299,11 @@ export default function Dashboard() {
                       <button
                         key={action.label}
                         onClick={() => navigate(action.path)}
-                        className="flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold bg-gray-50 text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors text-left"
+                        className="flex items-center gap-1.5 px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-gray-50 text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors text-left"
                       >
-                        <span className="text-lg shrink-0">{action.icon}</span>
+                        <span className="text-base sm:text-lg shrink-0">
+                          {action.icon}
+                        </span>
                         {action.label}
                       </button>
                     ))}

@@ -152,6 +152,14 @@ export default function Profile() {
     }
   }, [user?.id, owner, customer, showProperties])
 
+  function openListing(listing: Listing) {
+    if (listing.status === "pending") {
+      navigate("/booking-confirmation")
+      return
+    }
+    navigate(`/listing/${listing.id}`)
+  }
+
   function signOut() {
     localStorage.removeItem("token")
     localStorage.removeItem("user")
@@ -276,7 +284,7 @@ export default function Profile() {
             </div>
             <div
               className={`grid ${
-                showProperties ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"
+                showProperties ? "grid-cols-2" : "grid-cols-1"
               } gap-4 mt-5 pt-5 border-t border-gray-100`}
             >
               {showProperties && (
@@ -292,18 +300,6 @@ export default function Profile() {
                   {reviews.length}
                 </p>
                 <p className="text-xs text-gray-500 mt-0.5">Reviews</p>
-              </div>
-              <div className="text-center">
-                <p className="text-lg font-bold text-gray-900 capitalize mt-1">
-                  {user.role}
-                </p>
-                <p className="text-xs text-gray-500 mt-0.5">Role</p>
-              </div>
-              <div className="text-center">
-                <p className="text-lg font-bold text-gray-900 mt-1">
-                  {user.isVerified ? "Yes" : "No"}
-                </p>
-                <p className="text-xs text-gray-500 mt-0.5">Verified</p>
               </div>
             </div>
           </div>
@@ -329,27 +325,133 @@ export default function Profile() {
         </div>
 
         {activeTab === "Overview" && (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-5">
-            <h2 className="font-semibold text-gray-900">Account information</h2>
-            <div className="grid sm:grid-cols-2 gap-4">
-              {[
-                { label: "Full name", value: name },
-                { label: "Email", value: user.email },
-                { label: "Phone", value: user.phone || "—" },
-                { label: "Role", value: user.role },
-                { label: "User ID", value: String(user.id) },
-                { label: "Verified", value: user.isVerified ? "Yes" : "No" },
-              ].map((f) => (
-                <div key={f.label}>
-                  <label className="block text-xs font-medium text-gray-400 mb-1">
-                    {f.label}
-                  </label>
-                  <p className="text-sm font-medium text-gray-900 capitalize">
-                    {f.value}
+          <div className="grid gap-4 lg:grid-cols-2">
+            {showProperties && (
+              <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-semibold text-gray-900">Properties</h2>
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      {propertyCounts.all}{" "}
+                      {owner ? "listed" : "rental"}{" "}
+                      {propertyCounts.all === 1 ? "property" : "properties"}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setActiveTab("Properties")}
+                    className="shrink-0 text-xs sm:text-sm font-semibold text-blue-600 hover:underline"
+                  >
+                    View all
+                  </button>
+                </div>
+                {loadingProperties ? (
+                  <p className="text-xs text-gray-500 py-4 text-center">
+                    Loading properties…
+                  </p>
+                ) : propertiesError ? (
+                  <p className="text-xs text-red-600 py-4 text-center">
+                    {propertiesError}
+                  </p>
+                ) : properties.length === 0 ? (
+                  <p className="text-xs text-gray-500 py-4 text-center">
+                    No properties yet.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {properties.slice(0, 3).map(({ listing, booking }) => {
+                      const image =
+                        listing.photos?.[0] ??
+                        "https://images.unsplash.com/photo-1721521906533-7d763cbcd0a4?w=720&h=480&fit=crop&auto=format"
+                      const group = getPropertyGroup({ listing, booking })
+                      return (
+                        <button
+                          key={listing.id}
+                          onClick={() => openListing(listing)}
+                          className="w-full flex items-center gap-3 rounded-xl border border-gray-100 p-2 text-left hover:bg-gray-50 transition-colors"
+                        >
+                          <img
+                            src={image}
+                            alt=""
+                            className="w-10 h-10 rounded-lg object-cover shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold text-gray-900 truncate">
+                              {listing.title}
+                            </p>
+                            <p className="text-[11px] text-gray-500 truncate capitalize">
+                              {listing.location} · {group}
+                            </p>
+                          </div>
+                          <span className="text-xs font-semibold text-gray-700 shrink-0">
+                            ₱{Number(listing.price ?? 0).toLocaleString()}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </section>
+            )}
+
+            <section
+              className={`bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5 space-y-3 ${
+                showProperties ? "" : "lg:col-span-2"
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-semibold text-gray-900">Reviews</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    {averageRating === "—"
+                      ? "No ratings yet"
+                      : `${averageRating} average · ${reviews.length} review${
+                          reviews.length === 1 ? "" : "s"
+                        }`}
                   </p>
                 </div>
-              ))}
-            </div>
+                <button
+                  onClick={() => setActiveTab("Reviews")}
+                  className="shrink-0 text-xs sm:text-sm font-semibold text-blue-600 hover:underline"
+                >
+                  View all
+                </button>
+              </div>
+              {loadingReviews ? (
+                <p className="text-xs text-gray-500 py-4 text-center">
+                  Loading reviews…
+                </p>
+              ) : reviews.length === 0 ? (
+                <p className="text-xs text-gray-500 py-4 text-center">
+                  No user reviews yet.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {reviews.slice(0, 2).map((review) => (
+                    <div
+                      key={review.id}
+                      className="flex gap-2.5 rounded-xl border border-gray-100 bg-gray-50/60 p-2.5"
+                    >
+                      <div className="w-8 h-8 shrink-0 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center text-xs font-bold">
+                        {review.reviewerName?.[0]?.toUpperCase() ?? "U"}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-semibold text-gray-900 truncate">
+                            {review.reviewerName}
+                          </p>
+                          <p className="text-xs font-semibold text-amber-600 shrink-0">
+                            ★ {review.rating}
+                          </p>
+                        </div>
+                        <p className="text-xs text-gray-500 line-clamp-2 mt-0.5">
+                          {review.comment || "No written comment."}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
         )}
 

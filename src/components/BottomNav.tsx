@@ -159,8 +159,11 @@ export default function BottomNav() {
   })
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-[2000] bg-white border-t border-gray-200 pb-[env(safe-area-inset-bottom)]">
-      <div className="flex items-stretch h-16 min-w-0">
+    <nav
+      data-app-sidebar
+      className="fixed bottom-0 left-0 right-0 z-[2000] bg-white border-t border-gray-200 pb-[env(safe-area-inset-bottom)] md:bottom-auto md:top-0 md:right-auto md:h-dvh md:w-24 md:border-r md:border-t-0 md:pb-0"
+    >
+      <div className="flex items-stretch h-16 min-w-0 md:h-full md:flex-col md:justify-center md:gap-2 md:px-3 md:py-6">
         {navItems.map((item) => {
           const active = pathname === item.path
           const badge =
@@ -174,8 +177,11 @@ export default function BottomNav() {
               key={item.path}
               onClick={() => navigate(item.path)}
               className={`min-w-0 flex-1 flex flex-col items-center justify-center gap-1 px-0.5 transition-colors group relative
+                md:flex-none md:w-full md:h-16 md:gap-1.5 md:rounded-xl md:px-1 md:py-2
                 ${
-                  active ? "text-blue-600" : "text-gray-400 hover:text-blue-600"
+                  active
+                    ? "text-blue-600 md:bg-blue-50"
+                    : "text-gray-400 hover:text-blue-600 md:hover:bg-gray-50"
                 }`}
             >
               {item.path === "/profile" && profileInitials ? (
@@ -198,12 +204,12 @@ export default function BottomNav() {
                 </span>
               )}
               {badge > 0 && (
-                <span className="absolute top-2 right-[calc(50%-18px)] min-w-4 h-4 px-1 bg-blue-600 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
+                <span className="absolute top-2 right-[calc(50%-18px)] md:right-[calc(50%-16px)] min-w-4 h-4 px-1 bg-blue-600 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
                   {badge > 99 ? "99+" : badge}
                 </span>
               )}
               <span
-                className={`w-full truncate text-center text-[9px] sm:text-[10px] font-medium ${
+                className={`w-full truncate text-center text-[9px] sm:text-[10px] font-medium md:text-[11px] ${
                   active ? "text-blue-600" : ""
                 }`}
               >
