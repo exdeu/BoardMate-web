@@ -133,6 +133,24 @@ const NAV_ITEMS = [
       </svg>
     ),
   },
+  {
+    label: "Settings",
+    path: "/settings",
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        className="w-5 h-5 fill-none stroke-current"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h9M17 18h3" />
+        <circle cx="15" cy="6" r="2" />
+        <circle cx="9" cy="12" r="2" />
+        <circle cx="15" cy="18" r="2" />
+      </svg>
+    ),
+  },
 ]
 
 export default function BottomNav() {
@@ -149,9 +167,9 @@ export default function BottomNav() {
   // Guests can only browse listings, so the bottom navigation is hidden entirely.
   if (role === "guest") return null
 
-  const ownerPaths = new Set(["/bookings", "/my-listings", "/messages", "/notifications", "/dashboard", "/profile"])
-  const customerPaths = new Set(["/listings", "/bookings", "/messages", "/notifications", "/profile"])
-  const adminPaths = new Set(["/listings", "/notifications", "/profile"])
+  const ownerPaths = new Set(["/bookings", "/my-listings", "/messages", "/notifications", "/dashboard", "/profile", "/settings"])
+  const customerPaths = new Set(["/listings", "/bookings", "/messages", "/notifications", "/dashboard", "/profile", "/settings"])
+  const adminPaths = new Set(["/listings", "/notifications", "/profile", "/settings"])
   const navItems = NAV_ITEMS.filter((item) => {
     if (role === "owner") return ownerPaths.has(item.path)
     if (role === "customer") return customerPaths.has(item.path)
@@ -163,7 +181,24 @@ export default function BottomNav() {
       data-app-sidebar
       className="fixed bottom-0 left-0 right-0 z-[2000] bg-white border-t border-gray-200 pb-[env(safe-area-inset-bottom)] md:bottom-auto md:top-0 md:right-auto md:h-dvh md:w-24 md:border-r md:border-t-0 md:pb-0"
     >
-      <div className="flex items-stretch h-16 min-w-0 md:h-full md:flex-col md:justify-center md:gap-2 md:px-3 md:py-6">
+      <div className="flex items-stretch h-16 min-w-0 md:h-full md:flex-col md:justify-start md:gap-2 md:px-3 md:py-4 md:overflow-y-auto">
+        <button
+          type="button"
+          onClick={() => navigate("/dashboard")}
+          aria-label="BoardMate dashboard"
+          title="Dashboard"
+          className="hidden md:flex w-full items-center justify-center py-2 text-blue-600 hover:text-blue-700"
+        >
+          <span className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-md">
+            <svg
+              viewBox="0 0 32 32"
+              className="w-5 h-5 fill-white"
+              aria-hidden="true"
+            >
+              <path d="M4 6a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v4H4V6zm0 6h24v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V12zm6 4a1 1 0 0 0 0 2h4a1 1 0 0 0 0-2h-4zm0 4a1 1 0 0 0 0 2h8a1 1 0 0 0 0-2h-8z" />
+            </svg>
+          </span>
+        </button>
         {navItems.map((item) => {
           const active = pathname === item.path
           const badge =

@@ -46,8 +46,8 @@ export default function Profile() {
   const customer = role === "customer"
   const showProperties = owner || customer
   const tabs = showProperties
-    ? ["Overview", "Properties", "Reviews", "Settings"]
-    : ["Overview", "Reviews", "Settings"]
+    ? ["Overview", "Properties", "Reviews"]
+    : ["Overview", "Reviews"]
   const [activeTab, setActiveTab] = useState("Overview")
   const [properties, setProperties] = useState<ProfileProperty[]>([])
   const [propertyFilter, setPropertyFilter] = useState<PropertyFilter>("all")
@@ -231,24 +231,7 @@ export default function Profile() {
   return (
     <div className="min-h-dvh bg-gray-50 pb-20">
       <header className="sticky top-0 z-50 bg-white border-b border-gray-200">
-        <div className="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
-          <button
-            onClick={() => navigate("/")}
-            className="flex items-center gap-2 shrink-0"
-          >
-            <div className="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center shadow-md">
-              <svg
-                viewBox="0 0 32 32"
-                className="w-4 h-4 fill-white"
-                aria-hidden="true"
-              >
-                <path d="M4 6a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v4H4V6zm0 6h24v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V12zm6 4a1 1 0 0 0 0 2h4a1 1 0 0 0 0-2h-4zm0 4a1 1 0 0 0 0 2h8a1 1 0 0 0 0-2h-8z" />
-              </svg>
-            </div>
-            <span className="font-bold text-lg text-blue-600 tracking-tight">
-              BoardMate
-            </span>
-          </button>
+        <div className="max-w-5xl mx-auto px-5 h-16 flex items-center justify-end gap-4">
           <button
             onClick={signOut}
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium border border-gray-300 text-gray-700 hover:bg-red-50 hover:border-red-300 hover:text-red-600 transition-colors"
@@ -641,22 +624,6 @@ export default function Profile() {
                 />
               ))
             )}
-          </div>
-        )}
-
-        {activeTab === "Settings" && (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-3">
-            <h2 className="font-semibold text-gray-900">Account</h2>
-            <p className="text-sm text-gray-500">
-              Profile and account settings are managed from your stored account
-              data. Additional settings endpoints are not yet available.
-            </p>
-            <button
-              onClick={signOut}
-              className="mt-2 inline-flex items-center px-4 py-2.5 rounded-xl border border-red-200 text-red-600 text-sm font-semibold hover:bg-red-50 transition-colors"
-            >
-              Sign out
-            </button>
           </div>
         )}
       </div>

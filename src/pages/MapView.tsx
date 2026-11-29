@@ -227,24 +227,7 @@ export default function MapView({
       } w-full min-h-0 flex flex-col overflow-hidden`}
     >
       {!embedded && (
-        <header className="shrink-0 bg-white border-b border-gray-200 px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4 z-[1000]">
-          <button
-            onClick={() => navigate("/listings")}
-            className="flex items-center gap-2 shrink-0"
-          >
-            <div className="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center shadow-md">
-              <svg
-                viewBox="0 0 32 32"
-                className="w-4 h-4 fill-white"
-                aria-hidden="true"
-              >
-                <path d="M4 6a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v4H4V6zm0 6h24v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V12zm6 4a1 1 0 0 0 0 2h4a1 1 0 0 0 0-2h-4zm0 4a1 1 0 0 0 0 2h8a1 1 0 0 0 0-2h-8z" />
-              </svg>
-            </div>
-            <span className="font-bold text-lg text-blue-600 tracking-tight">
-              BoardMate
-            </span>
-          </button>
+        <header className="shrink-0 bg-white border-b border-gray-200 px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-end gap-2 sm:gap-4 z-[1000]">
           <div className="flex items-center gap-1 sm:gap-2">
             <button
               onClick={() => navigate("/listings")}

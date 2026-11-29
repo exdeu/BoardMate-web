@@ -32,11 +32,12 @@ export function getNavCountsSnapshot() {
 
 /**
  * Loads the counts used by the nav badges from the API:
- * - messages: number of conversations the signed-in user takes part in
+ * - messages: number of unread messages across the user's conversations
  * - notifications: number of notifications still marked as unread
  */
-export function refreshNavCounts() {
-  if (inFlight) return inFlight
+export function refreshNavCounts(force = false): Promise<void> {
+  if (inFlight)
+    return force ? inFlight.then(() => refreshNavCounts()) : inFlight
 
   const userId = getStoredUser()?.id ?? 0
   if (!userId) {
@@ -50,7 +51,13 @@ export function refreshNavCounts() {
   ])
     .then(([threads, notifications]) => {
       emit({
-        messages: threads.status === "fulfilled" ? threads.value.length : 0,
+        messages:
+          threads.status === "fulfilled"
+            ? threads.value.reduce(
+                (total, thread) => total + (thread.unreadCount ?? 0),
+                0,
+              )
+            : 0,
         notifications:
           notifications.status === "fulfilled"
             ? notifications.value.filter((item) => !item.isRead).length

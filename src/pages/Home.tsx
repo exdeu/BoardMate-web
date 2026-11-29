@@ -45,25 +45,6 @@ function HeartIcon({ filled }: { filled: boolean }) {
   )
 }
 
-function BoardMateLogo({ onClick }: { onClick?: () => void }) {
-  return (
-    <button onClick={onClick} className="flex items-center gap-2 shrink-0">
-      <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shadow-md">
-        <svg
-          viewBox="0 0 32 32"
-          className="w-5 h-5 fill-white"
-          aria-hidden="true"
-        >
-          <path d="M4 6a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v4H4V6zm0 6h24v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V12zm6 4a1 1 0 0 0 0 2h4a1 1 0 0 0 0-2h-4zm0 4a1 1 0 0 0 0 2h8a1 1 0 0 0 0-2h-8z" />
-        </svg>
-      </div>
-      <span className="font-bold text-xl text-blue-600 hidden md:block tracking-tight">
-        BoardMate
-      </span>
-    </button>
-  )
-}
-
 function ListingCard({ listing }: { listing: Listing }) {
   const navigate = useNavigate()
   const [favorited, setFavorited] = useState(false)
@@ -215,56 +196,50 @@ export default function Home() {
       {/* Navbar */}
       <header className="sticky top-0 z-50 shrink-0 bg-white border-b border-gray-200">
         <div className="max-w-[1760px] mx-auto px-3 sm:px-6 md:px-10">
-          <div className="h-16 sm:h-20 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3">
-            <div className="min-w-0" aria-hidden="true" />
-            <div className="justify-self-center">
-              <BoardMateLogo />
-            </div>
-            <div className="justify-self-end flex items-center gap-2 sm:gap-3">
-              <button
-                onClick={() => setFiltersOpen((open) => !open)}
-                className={`w-10 sm:w-auto h-10 flex items-center justify-center gap-2 border rounded-xl sm:px-4 transition-colors ${
-                  filtersOpen
-                    ? "border-blue-500 bg-blue-50"
-                    : "border-gray-300 hover:border-blue-400 hover:bg-blue-50"
-                }`}
-                aria-label="Open property filters"
+          <div className="h-16 sm:h-20 flex items-center justify-end gap-2 sm:gap-3">
+            <button
+              onClick={() => setFiltersOpen((open) => !open)}
+              className={`w-10 sm:w-auto h-10 flex items-center justify-center gap-2 border rounded-xl sm:px-4 transition-colors ${
+                filtersOpen
+                  ? "border-blue-500 bg-blue-50"
+                  : "border-gray-300 hover:border-blue-400 hover:bg-blue-50"
+              }`}
+              aria-label="Open property filters"
+            >
+              <svg
+                viewBox="0 0 32 32"
+                className="w-4 h-4 fill-current text-gray-700"
+                aria-hidden="true"
               >
-                <svg
-                  viewBox="0 0 32 32"
-                  className="w-4 h-4 fill-current text-gray-700"
-                  aria-hidden="true"
-                >
-                  <path d="M7 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4A2 2 0 0 1 7 5zm18-2a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7 17a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm18-2a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4z" />
-                </svg>
-                <span className="hidden sm:inline text-sm font-medium text-gray-700 whitespace-nowrap">
-                  Filters
-                </span>
-              </button>
+                <path d="M7 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4A2 2 0 0 1 7 5zm18-2a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7 17a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm18-2a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4z" />
+              </svg>
+              <span className="hidden sm:inline text-sm font-medium text-gray-700 whitespace-nowrap">
+                Filters
+              </span>
+            </button>
 
-              <div
-                className={`h-10 flex items-center gap-2 border rounded-xl px-2 sm:px-3 lg:px-4 transition-colors ${
-                  billsToggle ? "border-blue-400 bg-blue-50" : "border-gray-300"
+            <div
+              className={`h-10 flex items-center gap-2 border rounded-xl px-2 sm:px-3 lg:px-4 transition-colors ${
+                billsToggle ? "border-blue-400 bg-blue-50" : "border-gray-300"
+              }`}
+            >
+              <span className="hidden sm:inline text-sm font-medium text-gray-700 whitespace-nowrap">
+                Bills included
+              </span>
+              <button
+                onClick={() => setBillsToggle(!billsToggle)}
+                className={`relative w-10 h-6 shrink-0 rounded-full transition-colors ${
+                  billsToggle ? "bg-blue-600" : "bg-gray-300"
                 }`}
+                aria-pressed={billsToggle}
+                aria-label="Show listings with bills included"
               >
-                <span className="hidden sm:inline text-sm font-medium text-gray-700 whitespace-nowrap">
-                  Bills included
-                </span>
-                <button
-                  onClick={() => setBillsToggle(!billsToggle)}
-                  className={`relative w-10 h-6 shrink-0 rounded-full transition-colors ${
-                    billsToggle ? "bg-blue-600" : "bg-gray-300"
+                <span
+                  className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${
+                    billsToggle ? "translate-x-4" : "translate-x-0"
                   }`}
-                  aria-pressed={billsToggle}
-                  aria-label="Show listings with bills included"
-                >
-                  <span
-                    className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${
-                      billsToggle ? "translate-x-4" : "translate-x-0"
-                    }`}
-                  />
-                </button>
-              </div>
+                />
+              </button>
             </div>
           </div>
           {filtersOpen && (

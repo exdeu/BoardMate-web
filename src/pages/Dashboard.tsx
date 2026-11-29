@@ -270,46 +270,6 @@ export default function Dashboard() {
                   )}
                 </div>
               </div>
-
-              <div className="grid md:grid-cols-2 gap-4 pb-24 md:pb-4">
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4">
-                  <h2 className="font-bold text-gray-900 text-sm sm:text-base mb-2 sm:mb-3">
-                    Quick actions
-                  </h2>
-                  <div className="grid grid-cols-2 gap-2">
-                    {[
-                      {
-                        icon: "🏠",
-                        label: "Add new listing",
-                        path: "/add-listing",
-                      },
-                      {
-                        icon: "📊",
-                        label: "My listings",
-                        path: "/my-listings",
-                      },
-                      { icon: "💬", label: "Messages", path: "/messages" },
-                      {
-                        icon: "🔔",
-                        label: "Notifications",
-                        path: "/notifications",
-                      },
-                      { icon: "⚙️", label: "Profile", path: "/profile" },
-                    ].map((action) => (
-                      <button
-                        key={action.label}
-                        onClick={() => navigate(action.path)}
-                        className="flex items-center gap-1.5 px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-gray-50 text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors text-left"
-                      >
-                        <span className="text-base sm:text-lg shrink-0">
-                          {action.icon}
-                        </span>
-                        {action.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
             </>
           )}
         </main>

@@ -42,12 +42,45 @@ export type User = {
   lastName: string
   role: string
   phone?: string
+  birthday?: string | null
+  province?: string | null
+  gender?: string | null
+  createdAt?: string
   isVerified: boolean
 }
 
 export type AuthResponse = {
   token: string
   user: User
+}
+
+export type UserProfile = {
+  id: number
+  email: string
+  firstName: string
+  lastName: string
+  role: string
+  phone: string | null
+  birthday: string | null
+  province: string | null
+  gender: string | null
+  isVerified: boolean
+  createdAt: string
+}
+
+export type UpdateProfilePayload = {
+  firstName: string
+  lastName: string
+  email: string
+  phone: string | null
+  birthday: string | null
+  province: string | null
+  gender: string | null
+}
+
+export type ProfileResponse = {
+  user: UserProfile
+  token: string
 }
 
 export type OtpVerificationResponse = {
@@ -122,6 +155,7 @@ export type MessageThread = {
   type: string
   lastMessageAt: string
   lastMessagePreview: string
+  unreadCount: number
 }
 
 export type Message = {
@@ -266,6 +300,10 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ text }),
     }),
+  markThreadRead: (threadId: number, userId: number) =>
+    request<void>(`/messages/threads/${threadId}/read?userId=${userId}`, {
+      method: "POST",
+    }),
   createThread: (userId: number, data: CreateThreadPayload) =>
     request<MessageThread>(`/messages/threads?userId=${userId}`, {
       method: "POST",
@@ -305,6 +343,22 @@ export const api = {
     request<AuthResponse>(`/auth/register`, {
       method: "POST",
       body: JSON.stringify(data),
+    }),
+  getProfile: () => request<UserProfile>(`/users/me`),
+  updateProfile: (data: UpdateProfilePayload) =>
+    request<ProfileResponse>(`/users/me`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<{ message: string }>(`/users/me/change-password`, {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }),
+  switchRole: (role: string) =>
+    request<ProfileResponse>(`/users/me/switch-role`, {
+      method: "POST",
+      body: JSON.stringify({ role }),
     }),
   sendOtp: (phone: string, purpose = "register") =>
     request<{

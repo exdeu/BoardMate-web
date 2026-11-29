@@ -4,7 +4,7 @@ import MemberRoute from "./components/MemberRoute"
 import OwnerRoute from "./components/OwnerRoute"
 import AdminCompliance from "./pages/AdminCompliance"
 import Landing from "./pages/Landing"
-import Dashboard from "./pages/Dashboard"
+import DashboardHome from "./pages/DashboardHome"
 import Home from "./pages/Home"
 import Login from "./pages/Login"
 import Profile from "./pages/Profile"
@@ -18,6 +18,7 @@ import MyListings from "./pages/MyListings"
 import Notifications from "./pages/Notifications"
 import BookingDetail from "./pages/BookingDetail"
 import Bookings from "./pages/Bookings"
+import Settings from "./pages/Settings"
 
 export const router = createBrowserRouter([
   {
@@ -27,7 +28,8 @@ export const router = createBrowserRouter([
       { path: "/listings", Component: Home },
       { path: "/login", Component: Login },
       { path: "/profile", Component: Profile },
-      { path: "/dashboard", Component: () => <OwnerRoute><Dashboard /></OwnerRoute> },
+      { path: "/settings", Component: Settings },
+      { path: "/dashboard", Component: DashboardHome },
       { path: "/listing/:id", Component: ListingDetail },
       { path: "/messages", Component: Messages },
       { path: "/register", Component: Register },

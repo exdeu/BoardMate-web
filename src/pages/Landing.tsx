@@ -18,7 +18,6 @@ function StarIcon() {
 export default function Landing() {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
-  const [searchVal, setSearchVal] = useState("")
   const [listings, setListings] = useState<Listing[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -66,12 +65,6 @@ export default function Landing() {
       avgRating: avgRating ? avgRating.toFixed(1) : "0.0",
     }
   }, [listings])
-
-  function goToListings(query?: string) {
-    if (query && query.trim())
-      navigate(`/listings?search=${encodeURIComponent(query.trim())}`)
-    else navigate("/listings")
-  }
 
   return (
     <div className="min-h-dvh bg-white font-sans overflow-x-hidden">
@@ -189,33 +182,12 @@ export default function Landing() {
             Browse boarding houses, studio units, and apartments from the
             BoardMate database.
           </p>
-          <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl p-2 flex flex-col sm:flex-row gap-2">
-            <div className="flex-1 flex items-center gap-2 px-3">
-              <svg
-                viewBox="0 0 24 24"
-                className="w-5 h-5 text-gray-400 fill-none stroke-current shrink-0"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                <circle cx="12" cy="10" r="3" />
-              </svg>
-              <input
-                type="text"
-                value={searchVal}
-                onChange={(e) => setSearchVal(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && goToListings(searchVal)}
-                placeholder="Search by area or keyword"
-                className="flex-1 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none bg-transparent"
-              />
-            </div>
-            <button
-              onClick={() => goToListings(searchVal)}
-              className="sm:shrink-0 bg-blue-600 hover:bg-blue-700 transition-colors text-white font-semibold px-6 py-3 rounded-xl text-sm"
-            >
-              Search listings
-            </button>
-          </div>
+          <button
+            onClick={() => navigate("/login")}
+            className="bg-white text-blue-700 font-bold px-8 py-3.5 rounded-xl hover:bg-blue-50 transition-colors shadow-md"
+          >
+            Sign in to browse listings
+          </button>
         </div>
       </section>
 

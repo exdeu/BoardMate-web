@@ -9,7 +9,11 @@ import {
   type Listing,
   type ListingReview,
 } from "../lib/api"
-import { getCoordinates, googleMapsUrl } from "../lib/map"
+import {
+  formatCoordinates,
+  getCoordinates,
+  googleMapsUrl,
+} from "../lib/map"
 import { isOwner, normalizeRole } from "../lib/roles"
 import {
   getListingIssues,
@@ -47,6 +51,7 @@ export default function ListingDetail() {
   const [message, setMessage] = useState("")
   const [confirmation, setConfirmation] =
     useState<"booking" | "message" | null>(null)
+  const [bookingError, setBookingError] = useState("")
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -106,6 +111,18 @@ export default function ListingDetail() {
     }
   }, [id])
 
+  useEffect(() => {
+    if (!galleryOpen && !confirmation) return
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setGalleryOpen(false)
+        setConfirmation(null)
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [galleryOpen, confirmation])
+
   const photos = useMemo(
     () =>
       listing?.photos?.length
@@ -129,24 +146,29 @@ export default function ListingDetail() {
       return
     }
     if (isOwner(user)) {
-      alert("Owner accounts cannot request bookings. Use a renter account.")
+      setBookingError(
+        "Owner accounts cannot request bookings. Use a renter account.",
+      )
       return
     }
-    if (!moveIn) {
-      setConfirmation(null)
-      alert("Please select a move-in date.")
+    const moveInDate = new Date(moveIn)
+    if (!moveIn || Number.isNaN(moveInDate.getTime())) {
+      setBookingError("Please select a valid move-in date.")
       return
     }
+    setBookingError("")
     setBusy(true)
     try {
       await api.createBooking(user.id, {
         listingId: listing.id,
-        moveInDate: new Date(moveIn).toISOString(),
+        moveInDate: moveInDate.toISOString(),
         durationMonths: months,
       })
       setConfirmation("booking")
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Failed to create booking request")
+      setBookingError(
+        e instanceof Error ? e.message : "Failed to create booking request.",
+      )
     } finally {
       setBusy(false)
     }
@@ -731,7 +753,10 @@ export default function ListingDetail() {
                         <input
                           type="date"
                           value={moveIn}
-                          onChange={(e) => setMoveIn(e.target.value)}
+                          onChange={(e) => {
+                            setMoveIn(e.target.value)
+                            setBookingError("")
+                          }}
                           className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                         />
                       </div>
@@ -744,7 +769,10 @@ export default function ListingDetail() {
                           min={1}
                           max={12}
                           value={months}
-                          onChange={(e) => setMonths(Number(e.target.value))}
+                          onChange={(e) => {
+                            setMonths(Number(e.target.value))
+                            setBookingError("")
+                          }}
                           className="w-full accent-blue-600"
                         />
                       </div>
@@ -772,6 +800,14 @@ export default function ListingDetail() {
                         <span>₱{total.toLocaleString()}</span>
                       </div>
                     </div>
+                    {bookingError && (
+                      <div
+                        role="alert"
+                        className="rounded-xl border border-red-100 bg-red-50 px-3 py-2.5 text-xs text-red-700"
+                      >
+                        {bookingError}
+                      </div>
+                    )}
                     <button
                       onClick={handleRequestBooking}
                       disabled={busy}
@@ -856,10 +892,26 @@ export default function ListingDetail() {
           onClick={() => setConfirmation(null)}
         >
           <div
-            className="w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-gray-100 p-6 text-center"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirmation-title"
+            className="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-gray-100 p-6 text-center max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-xl font-bold text-gray-900 mt-2">
+            <button
+              onClick={() => setConfirmation(null)}
+              aria-label="Close"
+              className="absolute top-3 right-4 text-gray-400 hover:text-gray-700 text-xl leading-none"
+            >
+              ×
+            </button>
+            <div className="mx-auto w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl">
+              ✓
+            </div>
+            <h2
+              id="confirmation-title"
+              className="text-xl font-bold text-gray-900 mt-3"
+            >
               {confirmation === "booking"
                 ? "Booking request sent"
                 : "Message sent"}
@@ -869,6 +921,33 @@ export default function ListingDetail() {
                 ? "Your request was submitted. The owner will review it."
                 : "Your message was delivered."}
             </p>
+            {confirmation === "booking" && pinnedLocation && (
+              <div className="mt-5 text-left">
+                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">
+                  Property location
+                </p>
+                <LocationPicker
+                  readOnly
+                  compact
+                  openPopup
+                  latitude={pinnedLocation.lat}
+                  longitude={pinnedLocation.lng}
+                  popupContent={
+                    <div className="font-sans">
+                      <p className="font-bold text-gray-900 text-sm">
+                        {listing.title}
+                      </p>
+                      <p className="text-xs text-gray-600 mt-0.5">
+                        {listing.location}
+                      </p>
+                      <p className="text-[10px] text-gray-400 mt-1 font-mono">
+                        {formatCoordinates(pinnedLocation)}
+                      </p>
+                    </div>
+                  }
+                />
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-3 mt-6">
               <button
                 onClick={() => setConfirmation(null)}
@@ -877,10 +956,15 @@ export default function ListingDetail() {
                 Done
               </button>
               <button
-                onClick={() => navigate("/messages")}
+                onClick={() => {
+                  setConfirmation(null)
+                  navigate(
+                    confirmation === "booking" ? "/bookings" : "/messages",
+                  )
+                }}
                 className="bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 transition-colors text-sm"
               >
-                View messages
+                {confirmation === "booking" ? "View bookings" : "View messages"}
               </button>
             </div>
           </div>

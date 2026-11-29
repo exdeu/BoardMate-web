@@ -8,11 +8,6 @@ function normalizePath(pathname: string): string {
   return pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname
 }
 
-/** Guests may only reach the landing page, auth screens, and listing details. */
-function canGuestBrowse(path: string): boolean {
-  return GUEST_ALLOWED_PATHS.has(path) || /^\/listing\/[^/]+$/.test(path)
-}
-
 /** Keeps admin in the admin console, owners out of listings, and guests signed in. */
 export default function MemberRoute() {
   const user = getStoredUser()
@@ -34,8 +29,9 @@ export default function MemberRoute() {
     }
   }
 
+  // Owner and customer pages (including listing details) require a signed-in user.
   if (!user || role === "guest") {
-    if (!canGuestBrowse(path)) {
+    if (!GUEST_ALLOWED_PATHS.has(path)) {
       return <Navigate to="/login" replace />
     }
   }
