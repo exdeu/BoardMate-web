@@ -166,6 +166,7 @@ export type Message = {
   text: string
   type: string
   bookingId?: number | null
+  listingId?: number | null
   sentAt: string
 }
 
@@ -295,10 +296,15 @@ export const api = {
     request<MessageThread[]>(`/messages/threads?userId=${userId}`),
   getMessages: (threadId: number) =>
     request<Message[]>(`/messages/threads/${threadId}`),
-  sendMessage: (threadId: number, senderId: number, text: string) =>
+  sendMessage: (
+    threadId: number,
+    senderId: number,
+    text: string,
+    context?: { listingId?: number; bookingId?: number },
+  ) =>
     request<Message>(`/messages/threads/${threadId}?senderId=${senderId}`, {
       method: "POST",
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, ...context }),
     }),
   markThreadRead: (threadId: number, userId: number) =>
     request<void>(`/messages/threads/${threadId}/read?userId=${userId}`, {
@@ -354,11 +360,6 @@ export const api = {
     request<{ message: string }>(`/users/me/change-password`, {
       method: "POST",
       body: JSON.stringify({ currentPassword, newPassword }),
-    }),
-  switchRole: (role: string) =>
-    request<ProfileResponse>(`/users/me/switch-role`, {
-      method: "POST",
-      body: JSON.stringify({ role }),
     }),
   sendOtp: (phone: string, purpose = "register") =>
     request<{

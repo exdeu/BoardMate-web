@@ -11,6 +11,26 @@ import {
 import { isOwner } from "../lib/roles"
 import { getVerification, hasVerificationIssue } from "../lib/verification"
 
+const COLLAPSE_THRESHOLD = 5
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      className={`h-4 w-4 shrink-0 fill-current text-gray-400 transition-transform ${
+        open ? "rotate-180" : ""
+      }`}
+      aria-hidden="true"
+    >
+      <path
+        fillRule="evenodd"
+        d="M5.293 7.293a1 1 0 0 1 1.414 0L10 10.586l3.293-3.293a1 1 0 1 1 1.414 1.414l-4 4a1 1 0 0 1-1.414 0l-4-4a1 1 0 0 1 0-1.414z"
+        clipRule="evenodd"
+      />
+    </svg>
+  )
+}
+
 function StatCard({
   label,
   value,
@@ -49,6 +69,8 @@ export default function Dashboard() {
   const [bookings, setBookings] = useState<Booking[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [listingsOpen, setListingsOpen] = useState(true)
+  const [bookingsOpen, setBookingsOpen] = useState(true)
 
   useEffect(() => {
     if (!ownerId) {
@@ -67,6 +89,8 @@ export default function Dashboard() {
           setSummary(s)
           setListings(l)
           setBookings(b)
+          setListingsOpen(l.length <= COLLAPSE_THRESHOLD)
+          setBookingsOpen(b.length <= COLLAPSE_THRESHOLD)
           setError("")
         }
       })
@@ -168,16 +192,32 @@ export default function Dashboard() {
               </div>
 
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                <div className="flex items-center justify-between px-3 py-2.5 sm:px-4 sm:py-3 border-b border-gray-100">
-                  <h2 className="font-bold text-gray-900">Your listings</h2>
+                <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-4 sm:py-3 border-b border-gray-100">
+                  <button
+                    type="button"
+                    onClick={() => setListingsOpen((v) => !v)}
+                    aria-expanded={listingsOpen}
+                    aria-controls="dashboard-listings"
+                    className="flex min-w-0 items-center gap-2 text-left"
+                  >
+                    <h2 className="font-bold text-gray-900">Your listings</h2>
+                    <span className="text-xs font-semibold text-gray-400">
+                      {listings.length}
+                    </span>
+                    <Chevron open={listingsOpen} />
+                  </button>
                   <button
                     onClick={() => navigate("/my-listings")}
-                    className="text-sm text-blue-600 font-semibold hover:underline"
+                    className="shrink-0 text-sm text-blue-600 font-semibold hover:underline"
                   >
                     View all
                   </button>
                 </div>
-                <div className="divide-y divide-gray-50">
+                <div
+                  id="dashboard-listings"
+                  hidden={!listingsOpen}
+                  className="divide-y divide-gray-50"
+                >
                   {listings.length === 0 ? (
                     <div className="px-4 py-6 sm:py-8 text-center text-gray-500">
                       No listings found in database.
@@ -224,13 +264,29 @@ export default function Dashboard() {
               </div>
 
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                <div className="flex items-center justify-between px-3 py-2.5 sm:px-4 sm:py-3 border-b border-gray-100">
-                  <h2 className="font-bold text-gray-900">Recent bookings</h2>
-                  <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+                <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-4 sm:py-3 border-b border-gray-100">
+                  <button
+                    type="button"
+                    onClick={() => setBookingsOpen((v) => !v)}
+                    aria-expanded={bookingsOpen}
+                    aria-controls="dashboard-bookings"
+                    className="flex min-w-0 items-center gap-2 text-left"
+                  >
+                    <h2 className="font-bold text-gray-900">Recent bookings</h2>
+                    <span className="text-xs font-semibold text-gray-400">
+                      {bookings.length}
+                    </span>
+                    <Chevron open={bookingsOpen} />
+                  </button>
+                  <span className="shrink-0 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
                     {pendingBookings.length} pending
                   </span>
                 </div>
-                <div className="divide-y divide-gray-50">
+                <div
+                  id="dashboard-bookings"
+                  hidden={!bookingsOpen}
+                  className="divide-y divide-gray-50"
+                >
                   {bookings.length === 0 ? (
                     <div className="px-4 py-6 sm:py-8 text-center text-gray-500">
                       No bookings found in database.

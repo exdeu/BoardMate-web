@@ -8,7 +8,7 @@ import {
   type User,
   type UserProfile,
 } from "../lib/api"
-import { getHomePath, normalizeRole } from "../lib/roles"
+import { normalizeRole } from "../lib/roles"
 
 const PROVINCES = [
   "Metro Manila",
@@ -95,11 +95,6 @@ export default function Settings() {
   const [savingPassword, setSavingPassword] = useState(false)
   const [passwordError, setPasswordError] = useState("")
   const [passwordSaved, setPasswordSaved] = useState(false)
-  const [pendingRole, setPendingRole] = useState<"renter" | "landlord" | null>(
-    null,
-  )
-  const [switchingRole, setSwitchingRole] = useState(false)
-  const [roleError, setRoleError] = useState("")
 
   function loadProfile() {
     setLoading(true)
@@ -184,24 +179,6 @@ export default function Settings() {
       setPasswordError(errorMessage(error, "Unable to change your password."))
     } finally {
       setSavingPassword(false)
-    }
-  }
-
-  async function confirmRoleSwitch() {
-    if (!pendingRole) return
-    setSwitchingRole(true)
-    setRoleError("")
-    try {
-      const result = await api.switchRole(pendingRole)
-      storeSession(result.token, result.user)
-      setProfile(result.user)
-      setForm(formFromProfile(result.user))
-      setPendingRole(null)
-      navigate(getHomePath(normalizeRole(result.user.role)))
-    } catch (error) {
-      setRoleError(errorMessage(error, "Unable to switch account type."))
-    } finally {
-      setSwitchingRole(false)
     }
   }
 
@@ -500,77 +477,6 @@ export default function Settings() {
               </section>
 
               <div className="space-y-5">
-                <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-6">
-                  <h2 className="font-semibold text-gray-900">Account type</h2>
-                  <p className="text-sm text-gray-500 mt-1">
-                    Switch between finding a place and listing one.
-                  </p>
-                  <div className="mt-5 grid grid-cols-2 gap-3">
-                    {(["renter", "landlord"] as const).map((option) => {
-                      const active =
-                        currentRole ===
-                        (option === "renter" ? "customer" : "owner")
-                      return (
-                        <button
-                          key={option}
-                          type="button"
-                          disabled={active || switchingRole}
-                          onClick={() => setPendingRole(option)}
-                          className={`rounded-xl border px-3 py-3 text-left transition-colors ${
-                            active
-                              ? "border-blue-500 bg-blue-50"
-                              : "border-gray-200 hover:border-blue-300 disabled:opacity-60"
-                          }`}
-                        >
-                          <span className="block text-sm font-semibold text-gray-900 capitalize">
-                            {option}
-                          </span>
-                          <span className="block text-xs text-gray-500 mt-0.5">
-                            {option === "renter"
-                              ? "Browse and book listings"
-                              : "Manage your listings"}
-                          </span>
-                          {active && (
-                            <span className="inline-block mt-2 text-[11px] font-semibold text-blue-600">
-                              Current
-                            </span>
-                          )}
-                        </button>
-                      )
-                    })}
-                  </div>
-                  {pendingRole && (
-                    <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3">
-                      <p className="text-xs text-amber-900">
-                        Switch to a {pendingRole} account? Your details stay the
-                        same, but you will be taken to the{" "}
-                        {pendingRole === "renter" ? "bookings" : "dashboard"}{" "}
-                        page.
-                      </p>
-                      {roleError && (
-                        <p className="text-xs text-red-600">{roleError}</p>
-                      )}
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setPendingRole(null)}
-                          className="px-3 py-1.5 rounded-lg border border-amber-300 text-xs font-semibold text-amber-800 hover:bg-amber-100"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={confirmRoleSwitch}
-                          disabled={switchingRole}
-                          className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-60"
-                        >
-                          {switchingRole ? "Switching…" : "Confirm"}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </section>
-
                 <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-6">
                   <h2 className="font-semibold text-gray-900">
                     Account details

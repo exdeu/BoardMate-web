@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { useNavigate } from "react-router"
+import { useNavigate, useSearchParams } from "react-router"
 import BottomNav from "../components/BottomNav"
 import {
   api,
   getStoredUser,
+  type Booking,
   type Message,
   type MessageThread,
 } from "../lib/api"
@@ -169,8 +170,49 @@ function ErrorNotice({
   )
 }
 
+function ContextCard({
+  to,
+  label,
+  title,
+  icon,
+}: {
+  to: string
+  label: string
+  title: string
+  icon: "listing" | "booking"
+}) {
+  const navigate = useNavigate()
+  return (
+    <button
+      type="button"
+      onClick={() => navigate(to)}
+      className="inline-flex max-w-full items-center gap-2 rounded-xl border border-gray-200 bg-white px-2.5 py-1.5 text-left shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50/60"
+      aria-label={`${label}: ${title}`}
+    >
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-blue-50 text-xs">
+        {icon === "booking" ? "📅" : "🏠"}
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+          {label}
+        </span>
+        <span className="block truncate text-xs font-semibold text-gray-800">
+          {title}
+        </span>
+      </span>
+      <span className="shrink-0 text-[11px] font-semibold text-blue-600">
+        View →
+      </span>
+    </button>
+  )
+}
+
 export default function Messages() {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const bookingParam = Number(searchParams.get("booking"))
+  const bookingId =
+    Number.isFinite(bookingParam) && bookingParam > 0 ? bookingParam : null
   const user = getStoredUser()
   const userId = user?.id ?? 0
   const [threads, setThreads] = useState<MessageThread[]>([])
@@ -186,6 +228,8 @@ export default function Messages() {
   const [threadsReload, setThreadsReload] = useState(0)
   const [messagesReload, setMessagesReload] = useState(0)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [bookingContext, setBookingContext] = useState<Booking | null>(null)
+  const bookingAppliedRef = useRef<number | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -216,6 +260,33 @@ export default function Messages() {
       active = false
     }
   }, [userId, threadsReload])
+
+  useEffect(() => {
+    if (!bookingId) {
+      setBookingContext(null)
+      return
+    }
+    let active = true
+    api
+      .getBooking(bookingId)
+      .then((b) => {
+        if (active) setBookingContext(b)
+      })
+      .catch(() => {
+        if (active) setBookingContext(null)
+      })
+    return () => {
+      active = false
+    }
+  }, [bookingId])
+
+  useEffect(() => {
+    if (!bookingContext || loadingThreads) return
+    if (bookingAppliedRef.current === bookingContext.id) return
+    bookingAppliedRef.current = bookingContext.id
+    const match = threads.find((t) => t.listingId === bookingContext.listingId)
+    if (match) setActiveThreadId(match.id)
+  }, [bookingContext, loadingThreads, threads])
 
   useEffect(() => {
     setMessagesError("")
@@ -273,7 +344,12 @@ export default function Messages() {
     setSending(true)
     setSendError("")
     try {
-      const msg = await api.sendMessage(activeThreadId, userId, text)
+      const msg = await api.sendMessage(
+        activeThreadId,
+        userId,
+        text,
+        bookingId ? { bookingId } : undefined,
+      )
       setInput("")
       setMessages((prev) => [...prev, msg])
       setThreads((prev) =>
@@ -377,6 +453,7 @@ export default function Messages() {
                   onClick={() => {
                     setActiveThreadId(t.id)
                     setSidebarOpen(false)
+                    if (bookingId) setSearchParams({}, { replace: true })
                   }}
                   className={`w-full text-left px-3 py-3.5 flex items-start gap-3 rounded-xl border-b border-gray-50 hover:bg-blue-50/50 transition-colors ${
                     activeThreadId === t.id
@@ -436,10 +513,20 @@ export default function Messages() {
               Please sign in to view messages.
             </div>
           ) : !activeThread ? (
-            <div className="flex-1 flex items-center justify-center text-gray-500 p-6 text-center">
-              {threadsError
-                ? "Conversations could not be loaded."
-                : "Select a conversation."}
+            <div className="flex-1 flex flex-col items-center justify-center gap-3 text-gray-500 p-6 text-center">
+              <p>
+                {threadsError
+                  ? "Conversations could not be loaded."
+                  : "Select a conversation."}
+              </p>
+              {bookingContext && (
+                <ContextCard
+                  to={`/booking/${bookingContext.id}`}
+                  label="Booking"
+                  title={`${bookingContext.reference} · ${bookingContext.listingTitle}`}
+                  icon="booking"
+                />
+              )}
             </div>
           ) : (
             <>
@@ -458,6 +545,17 @@ export default function Messages() {
               </div>
 
               <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+                {bookingContext &&
+                  !messages.some((m) => m.bookingId === bookingContext.id) && (
+                    <div className="flex justify-center">
+                      <ContextCard
+                        to={`/booking/${bookingContext.id}`}
+                        label="Booking"
+                        title={`${bookingContext.reference} · ${bookingContext.listingTitle}`}
+                        icon="booking"
+                      />
+                    </div>
+                  )}
                 {loadingMessages ? (
                   <div className="text-sm text-gray-500">Loading messages…</div>
                 ) : messagesError ? (
@@ -470,6 +568,11 @@ export default function Messages() {
                 ) : (
                   messages.map((msg, index) => {
                     const isMe = msg.senderId === userId
+                    const listingLabel = msg.listingId
+                      ? msg.listingId === activeThread.listingId
+                        ? activeThread.listingTitle
+                        : `Listing #${msg.listingId}`
+                      : ""
                     const previous = messages[index - 1]
                     const showDay =
                       !previous ||
@@ -507,6 +610,34 @@ export default function Messages() {
                             </p>
                           </div>
                         </div>
+                        {(msg.listingId || msg.bookingId) && (
+                          <div
+                            className={`flex ${
+                              isMe ? "justify-end" : "justify-start"
+                            }`}
+                          >
+                            {msg.listingId ? (
+                              <ContextCard
+                                to={`/listing/${msg.listingId}`}
+                                label="Listing"
+                                title={listingLabel}
+                                icon="listing"
+                              />
+                            ) : (
+                              <ContextCard
+                                to={`/booking/${msg.bookingId}`}
+                                label="Booking"
+                                title={
+                                  bookingContext &&
+                                  bookingContext.id === msg.bookingId
+                                    ? `${bookingContext.reference} · ${bookingContext.listingTitle}`
+                                    : `Booking #${msg.bookingId}`
+                                }
+                                icon="booking"
+                              />
+                            )}
+                          </div>
+                        )}
                       </div>
                     )
                   })

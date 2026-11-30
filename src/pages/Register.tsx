@@ -642,7 +642,7 @@ export default function Register() {
                     How will you use BoardMate?
                   </h2>
                   <p className="text-gray-500 text-sm mt-0.5">
-                    You can switch roles later from your profile.
+                    This choice is set when you create your account.
                   </p>
                 </div>
                 <div className="space-y-3">
