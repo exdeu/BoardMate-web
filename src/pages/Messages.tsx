@@ -8,6 +8,12 @@ import {
   type Message,
   type MessageThread,
 } from "../lib/api"
+import {
+  joinThread,
+  leaveThread,
+  onMessageReceived,
+  onThreadsChanged,
+} from "../lib/messagesHub"
 import { refreshNavCounts } from "../lib/navCounts"
 
 function initials(name: string) {
@@ -231,6 +237,9 @@ export default function Messages() {
   const [bookingContext, setBookingContext] = useState<Booking | null>(null)
   const bookingAppliedRef = useRef<number | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const messagesContainerRef = useRef<HTMLDivElement>(null)
+  const atBottomRef = useRef(true)
+  const lastThreadIdRef = useRef<number | null>(null)
 
   useEffect(() => {
     if (!userId) {
@@ -246,7 +255,9 @@ export default function Messages() {
       .then((data) => {
         if (!active) return
         setThreads(data)
-        setActiveThreadId((prev) => prev ?? data[0]?.id ?? null)
+        setActiveThreadId((prev) =>
+          data.some((t) => t.id === prev) ? prev : (data[0]?.id ?? null),
+        )
         setThreadsError("")
       })
       .catch((err) => {
@@ -303,8 +314,18 @@ export default function Messages() {
       .then(async (data) => {
         if (!active) return
         setMessages(data)
+        const lastMessage = data[data.length - 1]
         setThreads((prev) =>
-          prev.map((t) => (t.id === threadId ? { ...t, unreadCount: 0 } : t)),
+          prev.map((t) =>
+            t.id === threadId
+              ? {
+                  ...t,
+                  unreadCount: 0,
+                  lastMessagePreview: lastMessage?.text ?? "",
+                  lastMessageAt: lastMessage?.sentAt ?? t.lastMessageAt,
+                }
+              : t,
+          ),
         )
         try {
           await api.markThreadRead(threadId, userId)
@@ -325,6 +346,66 @@ export default function Messages() {
       active = false
     }
   }, [activeThreadId, messagesReload])
+
+  // Keep the open conversation in the SignalR thread group.
+  useEffect(() => {
+    if (!userId || !activeThreadId) return
+    void joinThread(activeThreadId)
+    return () => {
+      void leaveThread(activeThreadId)
+    }
+  }, [userId, activeThreadId])
+
+  // Refresh the conversation list when the other side sends a message.
+  useEffect(
+    () =>
+      onThreadsChanged(() => {
+        setThreadsReload((n) => n + 1)
+      }),
+    [],
+  )
+
+  // Append live messages to the open thread. Own sends arrive through both the
+  // HTTP response and SignalR, so deduplicate by id.
+  useEffect(
+    () =>
+      onMessageReceived((msg) => {
+        if (msg.threadId !== activeThreadId) return
+        setMessages((prev) =>
+          prev.some((m) => m.id === msg.id) ? prev : [...prev, msg],
+        )
+        setThreads((prev) =>
+          prev.map((t) =>
+            t.id === msg.threadId
+              ? {
+                  ...t,
+                  lastMessagePreview: msg.text,
+                  lastMessageAt: msg.sentAt,
+                  unreadCount: 0,
+                }
+              : t,
+          ),
+        )
+        if (msg.senderId !== userId) {
+          void api
+            .markThreadRead(msg.threadId, userId)
+            .then(() => refreshNavCounts(true))
+            .catch(() => undefined)
+        }
+      }),
+    [activeThreadId, userId],
+  )
+
+  // Keep the newest message visible only when the user is already at the
+  // bottom (or just switched conversations). Never yank them back down while
+  // they are reading older messages.
+  useEffect(() => {
+    const el = messagesContainerRef.current
+    if (!el) return
+    const threadChanged = lastThreadIdRef.current !== activeThreadId
+    lastThreadIdRef.current = activeThreadId
+    if (threadChanged || atBottomRef.current) el.scrollTop = el.scrollHeight
+  }, [messages, activeThreadId])
 
   useEffect(() => {
     const el = textareaRef.current
@@ -351,7 +432,10 @@ export default function Messages() {
         bookingId ? { bookingId } : undefined,
       )
       setInput("")
-      setMessages((prev) => [...prev, msg])
+      atBottomRef.current = true
+      setMessages((prev) =>
+        prev.some((m) => m.id === msg.id) ? prev : [...prev, msg],
+      )
       setThreads((prev) =>
         prev.map((t) =>
           t.id === activeThreadId
@@ -369,6 +453,14 @@ export default function Messages() {
   function counterpartName(t: MessageThread) {
     if (!userId) return t.listingTitle
     return t.renterId === userId ? t.ownerName : t.renterName
+  }
+
+  function selectThread(id: number) {
+    // Re-selecting the open thread should retry its messages too.
+    if (id === activeThreadId) setMessagesReload((n) => n + 1)
+    setActiveThreadId(id)
+    setSidebarOpen(false)
+    if (bookingId) setSearchParams({}, { replace: true })
   }
 
   return (
@@ -450,11 +542,7 @@ export default function Messages() {
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => {
-                    setActiveThreadId(t.id)
-                    setSidebarOpen(false)
-                    if (bookingId) setSearchParams({}, { replace: true })
-                  }}
+                  onClick={() => selectThread(t.id)}
                   className={`w-full text-left px-3 py-3.5 flex items-start gap-3 rounded-xl border-b border-gray-50 hover:bg-blue-50/50 transition-colors ${
                     activeThreadId === t.id
                       ? "bg-blue-50 border-l-2 border-l-blue-500"
@@ -544,7 +632,15 @@ export default function Messages() {
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+              <div
+                ref={messagesContainerRef}
+                onScroll={(event) => {
+                  const el = event.currentTarget
+                  atBottomRef.current =
+                    el.scrollHeight - el.scrollTop - el.clientHeight < 80
+                }}
+                className="flex-1 overflow-y-auto px-4 py-3 space-y-3"
+              >
                 {bookingContext &&
                   !messages.some((m) => m.bookingId === bookingContext.id) && (
                     <div className="flex justify-center">
@@ -556,7 +652,12 @@ export default function Messages() {
                       />
                     </div>
                   )}
-                {loadingMessages ? (
+                {loadingMessages && messages.length > 0 && (
+                  <div className="text-center text-[11px] text-gray-400">
+                    Refreshing…
+                  </div>
+                )}
+                {loadingMessages && messages.length === 0 ? (
                   <div className="text-sm text-gray-500">Loading messages…</div>
                 ) : messagesError ? (
                   <ErrorNotice

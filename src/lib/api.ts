@@ -7,7 +7,12 @@ const defaultApiBase = (() => {
   return "http://localhost:5280/api"
 })()
 
-const API_BASE = import.meta.env.VITE_API_URL ?? defaultApiBase
+// In dev/preview on port 8443, go through the Vite proxy so the browser only
+// needs the port it loaded the app from. This avoids LAN firewall/host issues
+// with 5280.
+const useDevProxy = import.meta.env.DEV || window.location.port === "8443"
+export const API_BASE =
+  import.meta.env.VITE_API_URL ?? (useDevProxy ? "/api" : defaultApiBase)
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem("token")

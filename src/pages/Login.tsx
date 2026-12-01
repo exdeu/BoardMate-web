@@ -38,10 +38,12 @@ export default function Login() {
         const res = await api.register({ email, password, firstName, lastName, role: "renter" })
         localStorage.setItem("token", res.token)
         localStorage.setItem("user", JSON.stringify(res.user))
+        window.dispatchEvent(new Event("boardmate:user-changed"))
       } else {
         const res = await api.login(email, password)
         localStorage.setItem("token", res.token)
         localStorage.setItem("user", JSON.stringify(res.user))
+        window.dispatchEvent(new Event("boardmate:user-changed"))
         const role = normalizeRole(res.user.role)
         destination = role === "admin" ? "/admin" : role === "owner" ? "/dashboard" : "/listings"
       }

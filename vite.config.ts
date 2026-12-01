@@ -9,6 +9,14 @@ import siteConfiguration from "./.figma/make/site.json"
 export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === "development"
+  const apiProxy = {
+    "/api": { target: "http://localhost:5280", changeOrigin: true },
+    "/hubs": {
+      target: "http://localhost:5280",
+      changeOrigin: true,
+      ws: true,
+    },
+  }
 
   return {
     base: process.env.FIGMA_PUBLIC_URL
@@ -36,10 +44,12 @@ export default defineConfig(({ mode }) => {
       port: parseInt(process.env.PORT || "8443"),
       strictPort: true,
       watch: { ignored: ["**/.figma/**"] },
+      proxy: apiProxy,
     },
     preview: {
       host: process.env.FIGMA_DEV_SERVER_HOST || "0.0.0.0",
       port: parseInt(process.env.PORT || "8443"),
+      proxy: apiProxy,
     },
   }
 })

@@ -17,6 +17,24 @@ function getProfileInitials() {
 
 const NAV_ITEMS = [
   {
+    label: "Dashboard",
+    path: "/dashboard",
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        className="w-5 h-5 fill-none stroke-current"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <rect x="3" y="3" width="7" height="9" rx="1" />
+        <rect x="14" y="3" width="7" height="5" rx="1" />
+        <rect x="14" y="12" width="7" height="9" rx="1" />
+        <rect x="3" y="16" width="7" height="5" rx="1" />
+      </svg>
+    ),
+  },
+  {
     label: "Listings",
     path: "/listings",
     icon: (
@@ -96,24 +114,6 @@ const NAV_ITEMS = [
       >
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
         <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-      </svg>
-    ),
-  },
-  {
-    label: "Dashboard",
-    path: "/dashboard",
-    icon: (
-      <svg
-        viewBox="0 0 24 24"
-        className="w-5 h-5 fill-none stroke-current"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <rect x="3" y="3" width="7" height="9" rx="1" />
-        <rect x="14" y="3" width="7" height="5" rx="1" />
-        <rect x="14" y="12" width="7" height="9" rx="1" />
-        <rect x="3" y="16" width="7" height="5" rx="1" />
       </svg>
     ),
   },
