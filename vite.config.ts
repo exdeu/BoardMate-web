@@ -11,6 +11,8 @@ export default defineConfig(({ mode }) => {
   const emitSourcemaps = mode === "development"
   const apiProxy = {
     "/api": { target: "http://localhost:5280", changeOrigin: true },
+    // Listing photos and supporting documents uploaded through /api/uploads.
+    "/uploads": { target: "http://localhost:5280", changeOrigin: true },
     "/hubs": {
       target: "http://localhost:5280",
       changeOrigin: true,

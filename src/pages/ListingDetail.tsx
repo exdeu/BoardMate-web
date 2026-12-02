@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router"
 import BottomNav from "../components/BottomNav"
 import LocationPicker from "../components/LocationPicker"
 import ReviewCard from "../components/ReviewCard"
+import UserProfileLink from "../components/UserProfileLink"
 import {
   api,
   getStoredUser,
@@ -474,7 +475,10 @@ export default function ListingDetail() {
               </div>
             )}
 
-            <div className="flex items-center gap-4 py-5 border-y border-gray-100">
+            <UserProfileLink
+              userId={listing.ownerId}
+              className="flex items-center gap-4 py-5 border-y border-gray-100 group"
+            >
               <div className="w-14 h-14 rounded-full bg-blue-600 flex items-center justify-center text-white text-lg font-bold shrink-0">
                 {(listing.ownerName || "O")
                   .split(" ")
@@ -483,12 +487,12 @@ export default function ListingDetail() {
                   .join("")}
               </div>
               <div className="flex-1">
-                <p className="font-semibold text-gray-900">
+                <p className="font-semibold text-gray-900 group-hover:text-blue-600">
                   Hosted by {listing.ownerName || "Owner"}
                 </p>
                 <p className="text-sm text-gray-500">Property owner</p>
               </div>
-            </div>
+            </UserProfileLink>
 
             <div className="space-y-3">
               <h2 className="font-bold text-gray-900 text-lg">
@@ -548,6 +552,7 @@ export default function ListingDetail() {
                 reviews.map((review) => (
                   <ReviewCard
                     key={review.id}
+                    userId={review.reviewerId}
                     name={review.reviewerName}
                     rating={review.rating}
                     comment={review.comment}

@@ -161,12 +161,25 @@ function scoreColor(score: number) {
 }
 
 function documentInfo(value: string) {
-  const url = /^https?:\/\//i.test(value) ? value : null
+  // Uploaded files are stored as relative /uploads/... paths; seed data uses
+  // readable "name - size" strings instead of a URL. Private listing documents
+  // are stored as /api/attachments/{id}/download and opened with auth.
+  const attachmentMatch = /^\/api\/attachments\/(\d+)\/download/i.exec(value)
+  const url = attachmentMatch || /^(https?:\/\/|\/uploads\/)/i.test(value) ? value : null
   const [name, ...rest] = value.split(" - ")
+  const fileName = value
+    .split("/")
+    .pop()
+    ?.replace(/^[a-f0-9]{10}-/i, "")
   return {
-    name: url ? value.split("/").pop() || value : name,
+    name: attachmentMatch
+      ? `attachment-${attachmentMatch[1]}`
+      : url
+        ? fileName || value
+        : name,
     detail: url ? null : rest.join(" - ") || null,
     url,
+    attachmentId: attachmentMatch ? Number(attachmentMatch[1]) : undefined,
   }
 }
 
@@ -182,6 +195,7 @@ export default function AdminCompliance() {
   const [filter, setFilter] = useState<"all" | Evaluation["verdict"]>("all")
   const [query, setQuery] = useState("")
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [expandedImage, setExpandedImage] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState("")
   const [issueNote, setIssueNote] = useState("")
@@ -207,6 +221,23 @@ export default function AdminCompliance() {
       active = false
     }
   }, [])
+
+  useEffect(() => {
+    setExpandedImage(null)
+  }, [selectedId])
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return
+      if (expandedImage) {
+        setExpandedImage(null)
+      } else if (selectedId !== null) {
+        setSelectedId(null)
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [expandedImage, selectedId])
 
   const evaluations = useMemo(() => listings.map(evaluate), [listings])
 
@@ -791,11 +822,42 @@ export default function AdminCompliance() {
             <div className="flex-1 overflow-y-auto p-6">
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="space-y-5">
-                  <img
-                    src={selected.listing.photos?.[0]}
-                    alt=""
-                    className="h-56 w-full rounded-2xl object-cover bg-gray-100"
-                  />
+                  <div className="space-y-3">
+                    {(selected.listing.photos ?? []).filter(Boolean).length ===
+                    0 ? (
+                      <div className="flex h-56 w-full items-center justify-center rounded-2xl bg-gray-100 text-sm text-gray-400">
+                        No listing photos attached
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {(selected.listing.photos ?? [])
+                          .filter(Boolean)
+                          .map((photo, index) => (
+                            <button
+                              key={`${photo}-${index}`}
+                              type="button"
+                              onClick={() => setExpandedImage(photo)}
+                              aria-label={`Expand listing image ${
+                                index + 1
+                              } of ${selected.listing.title}`}
+                              className="group relative overflow-hidden rounded-2xl border border-gray-100 bg-gray-100 text-left transition hover:border-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            >
+                              <img
+                                src={photo}
+                                alt={`${selected.listing.title} photo ${
+                                  index + 1
+                                }`}
+                                className="h-48 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                                loading="lazy"
+                              />
+                              <span className="absolute bottom-2 right-2 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white shadow">
+                                Expand ↗
+                              </span>
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                  </div>
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div>
@@ -959,8 +1021,22 @@ export default function AdminCompliance() {
                               </>
                             )
                             const rowClass =
-                              "flex items-center gap-3 rounded-xl border border-gray-200 p-3"
-                            return info.url ? (
+                              "flex items-center gap-3 rounded-xl border border-gray-200 p-3 w-full text-left"
+                            return typeof info.attachmentId === "number" ? (
+                              <button
+                                key={`${proof}-${index}`}
+                                type="button"
+                                onClick={() =>
+                                  void api.downloadAttachment(
+                                    info.attachmentId!,
+                                    info.name,
+                                  )
+                                }
+                                className={`${rowClass} hover:border-blue-300 hover:bg-blue-50/40 transition-colors`}
+                              >
+                                {body}
+                              </button>
+                            ) : info.url ? (
                               <a
                                 key={`${proof}-${index}`}
                                 href={info.url}
@@ -1055,6 +1131,35 @@ export default function AdminCompliance() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {expandedImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Expanded listing image"
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+          onClick={() => setExpandedImage(null)}
+        >
+          <button
+            type="button"
+            aria-label="Close expanded image"
+            onClick={() => setExpandedImage(null)}
+            className="absolute right-4 top-4 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
+          >
+            Close ✕
+          </button>
+          <img
+            src={expandedImage}
+            alt={selected?.listing.title ?? "Listing image"}
+            className="max-h-[88vh] max-w-[94vw] rounded-2xl object-contain shadow-2xl"
+            loading="eager"
+            onClick={(e) => e.stopPropagation()}
+          />
+          <p className="absolute bottom-4 left-1/2 max-w-[90vw] -translate-x-1/2 truncate rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white">
+            {selected?.listing.title ?? "Listing image"}
+          </p>
         </div>
       )}
     </div>

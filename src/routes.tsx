@@ -8,6 +8,7 @@ import DashboardHome from "./pages/DashboardHome"
 import Home from "./pages/Home"
 import Login from "./pages/Login"
 import Profile from "./pages/Profile"
+import PublicProfile from "./pages/PublicProfile"
 import ListingDetail from "./pages/ListingDetail"
 import Messages from "./pages/Messages"
 import Register from "./pages/Register"
@@ -28,6 +29,7 @@ export const router = createBrowserRouter([
       { path: "/listings", Component: Home },
       { path: "/login", Component: Login },
       { path: "/profile", Component: Profile },
+      { path: "/profile/:userId", Component: PublicProfile },
       { path: "/settings", Component: Settings },
       { path: "/dashboard", Component: DashboardHome },
       { path: "/listing/:id", Component: ListingDetail },

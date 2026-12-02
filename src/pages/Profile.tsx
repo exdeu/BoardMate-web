@@ -2,11 +2,15 @@ import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
 import BottomNav from "../components/BottomNav"
 import ReviewCard from "../components/ReviewCard"
+import defaultAvatar from "../assets/default-avatar.svg"
+import defaultBackground from "../assets/default-background.svg"
 import {
   api,
   getStoredUser,
   type Booking,
   type Listing,
+  type User,
+  type UserProfile,
   type UserReview,
 } from "../lib/api"
 import { normalizeRole } from "../lib/roles"
@@ -17,6 +21,26 @@ type ProfileProperty = {
 }
 
 type PropertyFilter = "all" | "renting" | "completed" | "vacant"
+
+function profileToUser(profile: UserProfile): User {
+  return {
+    id: profile.id,
+    email: profile.email,
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+    role: profile.role,
+    phone: profile.phone ?? undefined,
+    birthday: profile.birthday,
+    province: profile.province,
+    gender: profile.gender,
+    createdAt: profile.createdAt,
+    isVerified: profile.isVerified,
+    avatarUrl: profile.avatarUrl ?? null,
+    backgroundImageUrl: profile.backgroundImageUrl ?? null,
+    avatarFileId: profile.avatarFileId ?? null,
+    backgroundFileId: profile.backgroundFileId ?? null,
+  }
+}
 
 function getPropertyGroup(
   property: ProfileProperty,
@@ -40,7 +64,9 @@ function getPropertyGroup(
 
 export default function Profile() {
   const navigate = useNavigate()
-  const user = getStoredUser()
+  const [user, setUser] = useState<User | null>(getStoredUser())
+  const [imageError, setImageError] = useState("")
+  const [uploadingImage, setUploadingImage] = useState(false)
   const role = normalizeRole(user?.role)
   const owner = role === "owner"
   const customer = role === "customer"
@@ -55,6 +81,70 @@ export default function Profile() {
   const [propertiesError, setPropertiesError] = useState("")
   const [reviews, setReviews] = useState<UserReview[]>([])
   const [loadingReviews, setLoadingReviews] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    api
+      .getProfile()
+      .then((profile) => {
+        if (!active) return
+        const next = profileToUser(profile)
+        setUser(next)
+        localStorage.setItem("user", JSON.stringify(next))
+      })
+      .catch(() => {
+        /* Keep cached user if profile refresh fails. */
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function handleProfileImage(
+    file: File | null,
+    purpose: "profile-picture" | "profile-background",
+  ) {
+    if (!file || !user) return
+
+    setImageError("")
+
+    const previousUser = user
+    const key: "avatarUrl" | "backgroundImageUrl" =
+      purpose === "profile-picture" ? "avatarUrl" : "backgroundImageUrl"
+    const idKey: "avatarFileId" | "backgroundFileId" =
+      purpose === "profile-picture" ? "avatarFileId" : "backgroundFileId"
+    const localPreviewUrl = URL.createObjectURL(file)
+
+    // Instant UI: show the picked image immediately before upload finishes.
+    const optimisticUser: User = { ...previousUser, [key]: localPreviewUrl }
+    setUser(optimisticUser)
+    localStorage.setItem("user", JSON.stringify(optimisticUser))
+    window.dispatchEvent(new Event("boardmate:user-changed"))
+
+    setUploadingImage(true)
+    try {
+      const uploaded = await api.uploadProfileImage(file, purpose)
+      // Swap local preview for durable server URL; replacement is immediate.
+      const serverUser: User = {
+        ...previousUser,
+        [key]: uploaded.url,
+        [idKey]: uploaded.id ?? previousUser[idKey] ?? null,
+      }
+      setUser(serverUser)
+      localStorage.setItem("user", JSON.stringify(serverUser))
+      window.dispatchEvent(new Event("boardmate:user-changed"))
+      URL.revokeObjectURL(localPreviewUrl)
+    } catch (e) {
+      // Roll back optimistic preview if upload/storage fails.
+      setUser(previousUser)
+      localStorage.setItem("user", JSON.stringify(previousUser))
+      window.dispatchEvent(new Event("boardmate:user-changed"))
+      URL.revokeObjectURL(localPreviewUrl)
+      setImageError(e instanceof Error ? e.message : "Could not upload image.")
+    } finally {
+      setUploadingImage(false)
+    }
+  }
 
   useEffect(() => {
     if (!user) {
@@ -243,13 +333,66 @@ export default function Profile() {
 
       <div className="max-w-5xl mx-auto px-3 sm:px-5 py-4 sm:py-8 space-y-4 sm:space-y-6">
         <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
-          <div className="h-28 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-400" />
+          <div className="h-28 bg-blue-600 overflow-hidden">
+            <img
+              src={user.backgroundImageUrl || defaultBackground}
+              alt=""
+              className="block w-full h-full object-cover"
+              onError={(event) => {
+                event.currentTarget.onerror = null
+                event.currentTarget.src = defaultBackground
+              }}
+            />
+          </div>
           <div className="px-4 sm:px-6 pb-6">
-            <div className="flex items-end gap-4 -mt-12 mb-4">
-              <div className="w-24 h-24 rounded-2xl bg-blue-700 ring-4 ring-white shadow-lg flex items-center justify-center text-white text-2xl font-bold">
-                {(user.firstName?.[0] ?? "") + (user.lastName?.[0] ?? "") ||
-                  "U"}
+            <div className="relative z-10 flex items-end gap-4 -mt-12 mb-4">
+              <div className="w-24 h-24 rounded-2xl bg-blue-700 ring-4 ring-white shadow-lg overflow-hidden">
+                <img
+                  src={user.avatarUrl || defaultAvatar}
+                  alt="Profile picture"
+                  className="w-full h-full object-cover"
+                  onError={(event) => {
+                    event.currentTarget.onerror = null
+                    event.currentTarget.src = defaultAvatar
+                  }}
+                />
               </div>
+            </div>
+            <div className="mb-4 space-y-2">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                Profile images
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <label className="inline-flex items-center px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer">
+                  {uploadingImage ? "Uploading…" : "Change profile picture"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="hidden"
+                    disabled={uploadingImage}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null
+                      void handleProfileImage(file, "profile-picture")
+                      e.target.value = ""
+                    }}
+                  />
+                </label>
+                <label className="inline-flex items-center px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer">
+                  Change background photo
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="hidden"
+                    disabled={uploadingImage}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null
+                      void handleProfileImage(file, "profile-background")
+                      e.target.value = ""
+                    }}
+                  />
+                </label>
+              </div>
+              {imageError && <p className="text-xs text-red-600">{imageError}</p>}
             </div>
             <div className="space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
@@ -263,7 +406,6 @@ export default function Profile() {
                   {user.role}
                 </span>
               </div>
-              <p className="text-sm text-gray-500">{user.email}</p>
             </div>
             <div
               className={`grid ${
@@ -616,6 +758,7 @@ export default function Profile() {
               reviews.map((review) => (
                 <ReviewCard
                   key={review.id}
+                  userId={review.reviewerId}
                   name={review.reviewerName}
                   rating={review.rating}
                   comment={review.comment}

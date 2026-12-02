@@ -16,6 +16,7 @@ import {
   Cell,
 } from "recharts"
 import BottomNav from "../components/BottomNav"
+import UserProfileLink from "../components/UserProfileLink"
 import { api, getStoredUser, type Booking, type Listing } from "../lib/api"
 
 const STAT_COLORS: Record<string, string> = {
@@ -486,7 +487,16 @@ export default function Analytics() {
                               {b.reference}
                             </td>
                             <td className="px-4 py-3.5 font-medium text-gray-900 whitespace-nowrap">
-                              {b.renterName || "—"}
+                              {b.renterName ? (
+                                <UserProfileLink
+                                  userId={b.renterId}
+                                  className="hover:text-blue-600 hover:underline"
+                                >
+                                  {b.renterName}
+                                </UserProfileLink>
+                              ) : (
+                                "—"
+                              )}
                             </td>
                             <td className="px-4 py-3.5 text-gray-600 whitespace-nowrap">
                               {b.listingTitle}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate, useSearchParams } from "react-router"
 import BottomNav from "../components/BottomNav"
+import UserProfileLink from "../components/UserProfileLink"
 import {
   api,
   getStoredUser,
@@ -25,6 +26,39 @@ function initials(name: string) {
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase() ?? "")
       .join("") || "U"
+  )
+}
+
+function UserAvatar({
+  name,
+  url,
+  className,
+}: {
+  name: string
+  url?: string | null
+  className: string
+}) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const showImage = Boolean(url && failedUrl !== url)
+
+  return (
+    <div
+      role="img"
+      aria-label={`${name || "User"} profile picture`}
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-600 text-xs font-bold text-white ${className}`}
+    >
+      {showImage ? (
+        <img
+          src={url ?? ""}
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full object-cover"
+          onError={() => setFailedUrl(url ?? null)}
+        />
+      ) : (
+        initials(name)
+      )}
+    </div>
   )
 }
 
@@ -455,6 +489,14 @@ export default function Messages() {
     return t.renterId === userId ? t.ownerName : t.renterName
   }
 
+  function counterpartAvatarUrl(t: MessageThread) {
+    return t.renterId === userId ? t.ownerAvatarUrl : t.renterAvatarUrl
+  }
+
+  function counterpartUserId(t: MessageThread) {
+    return t.renterId === userId ? t.ownerId : t.renterId
+  }
+
   function selectThread(id: number) {
     // Re-selecting the open thread should retry its messages too.
     if (id === activeThreadId) setMessagesReload((n) => n + 1)
@@ -539,19 +581,19 @@ export default function Messages() {
               </div>
             ) : (
               threads.map((t) => (
-                <button
+                <div
                   key={t.id}
-                  type="button"
-                  onClick={() => selectThread(t.id)}
                   className={`w-full text-left px-3 py-3.5 flex items-start gap-3 rounded-xl border-b border-gray-50 hover:bg-blue-50/50 transition-colors ${
                     activeThreadId === t.id
                       ? "bg-blue-50 border-l-2 border-l-blue-500"
                       : ""
                   }`}
                 >
-                  <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
-                    {initials(counterpartName(t))}
-                  </div>
+                  <UserAvatar
+                    name={counterpartName(t)}
+                    url={counterpartAvatarUrl(t)}
+                    className="h-10 w-10"
+                  />
                   <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-baseline gap-2">
                       <p
@@ -559,7 +601,12 @@ export default function Messages() {
                           t.unreadCount > 0 ? "font-bold" : "font-semibold"
                         }`}
                       >
-                        {counterpartName(t) || "Conversation"}
+                        <UserProfileLink
+                          userId={counterpartUserId(t)}
+                          className="hover:text-blue-600 hover:underline"
+                        >
+                          {counterpartName(t) || "Conversation"}
+                        </UserProfileLink>
                       </p>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span className="text-xs text-gray-400">
@@ -572,20 +619,26 @@ export default function Messages() {
                         )}
                       </div>
                     </div>
-                    <p className="text-xs text-gray-400 truncate mt-0.5">
-                      {t.listingTitle}
-                    </p>
-                    <p
-                      className={`text-xs truncate mt-0.5 ${
-                        t.unreadCount > 0
-                          ? "font-medium text-gray-700"
-                          : "text-gray-500"
-                      }`}
+                    <button
+                      type="button"
+                      onClick={() => selectThread(t.id)}
+                      className="w-full text-left"
                     >
-                      {previewText(t.lastMessagePreview)}
-                    </p>
+                      <p className="text-xs text-gray-400 truncate mt-0.5">
+                        {t.listingTitle}
+                      </p>
+                      <p
+                        className={`text-xs truncate mt-0.5 ${
+                          t.unreadCount > 0
+                            ? "font-medium text-gray-700"
+                            : "text-gray-500"
+                        }`}
+                      >
+                        {previewText(t.lastMessagePreview)}
+                      </p>
+                    </button>
                   </div>
-                </button>
+                </div>
               ))
             )}
           </div>
@@ -619,12 +672,19 @@ export default function Messages() {
           ) : (
             <>
               <div className="shrink-0 px-4 py-3 border-b border-gray-100 flex items-center gap-3 bg-white">
-                <div className="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold">
-                  {initials(counterpartName(activeThread))}
-                </div>
+                <UserAvatar
+                  name={counterpartName(activeThread)}
+                  url={counterpartAvatarUrl(activeThread)}
+                  className="h-9 w-9"
+                />
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-gray-900 text-sm">
-                    {counterpartName(activeThread)}
+                    <UserProfileLink
+                      userId={counterpartUserId(activeThread)}
+                      className="hover:text-blue-600 hover:underline"
+                    >
+                      {counterpartName(activeThread)}
+                    </UserProfileLink>
                   </p>
                   <p className="text-xs text-gray-400 truncate">
                     {activeThread.listingTitle}
@@ -669,6 +729,12 @@ export default function Messages() {
                 ) : (
                   messages.map((msg, index) => {
                     const isMe = msg.senderId === userId
+                    const senderName = isMe
+                      ? `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim() || "You"
+                      : counterpartName(activeThread)
+                    const senderAvatarUrl = isMe
+                      ? user?.avatarUrl
+                      : counterpartAvatarUrl(activeThread)
                     const listingLabel = msg.listingId
                       ? msg.listingId === activeThread.listingId
                         ? activeThread.listingTitle
@@ -690,12 +756,19 @@ export default function Messages() {
                           </div>
                         )}
                         <div
-                          className={`flex ${
+                          className={`flex items-end gap-2 ${
                             isMe ? "justify-end" : "justify-start"
                           }`}
                         >
+                          {!isMe && (
+                            <UserAvatar
+                              name={senderName}
+                              url={senderAvatarUrl}
+                              className="h-7 w-7 text-[10px]"
+                            />
+                          )}
                           <div
-                            className={`max-w-[85%] sm:max-w-[75%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed [overflow-wrap:anywhere] ${
+                            className={`max-w-[75%] sm:max-w-[70%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed [overflow-wrap:anywhere] ${
                               isMe
                                 ? "bg-blue-600 text-white rounded-br-sm"
                                 : "bg-gray-100 text-gray-900 rounded-bl-sm"
@@ -710,6 +783,13 @@ export default function Messages() {
                               {messageTime(msg.sentAt)}
                             </p>
                           </div>
+                          {isMe && (
+                            <UserAvatar
+                              name={senderName}
+                              url={senderAvatarUrl}
+                              className="h-7 w-7 text-[10px]"
+                            />
+                          )}
                         </div>
                         {(msg.listingId || msg.bookingId) && (
                           <div

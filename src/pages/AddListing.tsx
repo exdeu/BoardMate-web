@@ -42,12 +42,32 @@ const BILL_OPTIONS = [
   { id: "association", label: "Association Dues" },
 ]
 
+const SAFETY_CONFIRMATIONS = [
+  {
+    id: "emergency-exits",
+    label: "Emergency exits are clear and accessible.",
+  },
+  {
+    id: "fire-safety",
+    label: "Fire-safety equipment (extinguisher, alarm, or sprinklers) is in place.",
+  },
+  {
+    id: "utilities",
+    label: "Electrical and water utilities are safe and working.",
+  },
+  {
+    id: "local-rules",
+    label: "The property follows local building and safety rules.",
+  },
+]
+
 const STEPS = [
   "Property type",
   "Details",
   "Amenities",
   "Pricing",
   "Photos",
+  "Documents",
   "Review",
 ]
 
@@ -71,7 +91,21 @@ const CITIES = [
 
 type PhotoEntry = {
   url: string
-  file: string
+  name: string
+  id?: number
+}
+
+type DocumentEntry = {
+  url: string
+  name: string
+  size: number
+  id?: number
+}
+
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
 export default function AddListing() {
@@ -101,23 +135,29 @@ export default function AddListing() {
   const [minLease, setMinLease] = useState("3")
   const [bills, setBills] = useState<string[]>(["electricity", "water"])
   const [photos, setPhotos] = useState<PhotoEntry[]>([])
+  const [documents, setDocuments] = useState<DocumentEntry[]>([])
+  const [safetyConfirmed, setSafetyConfirmed] = useState<string[]>([])
+  const [uploadingPhotos, setUploadingPhotos] = useState(0)
+  const [uploadingDocuments, setUploadingDocuments] = useState(0)
+  const [photoError, setPhotoError] = useState("")
+  const [documentError, setDocumentError] = useState("")
 
   const SAMPLE_PHOTOS = [
     {
       url: "https://images.unsplash.com/photo-1633505765486-e404bbbec654?w=400&h=280&fit=crop&auto=format",
-      file: "living-room.jpg",
+      name: "living-room.jpg",
     },
     {
       url: "https://images.unsplash.com/photo-1702014857653-dcea938d51f0?w=400&h=280&fit=crop&auto=format",
-      file: "bedroom.jpg",
+      name: "bedroom.jpg",
     },
     {
       url: "https://images.unsplash.com/photo-1652882860902-7c6b0f88ef23?w=400&h=280&fit=crop&auto=format",
-      file: "desk-area.jpg",
+      name: "desk-area.jpg",
     },
     {
       url: "https://images.unsplash.com/photo-1702014862053-946a122b920d?w=400&h=280&fit=crop&auto=format",
-      file: "kitchen.jpg",
+      name: "kitchen.jpg",
     },
   ]
 
@@ -131,12 +171,77 @@ export default function AddListing() {
       prev.includes(id) ? prev.filter((b) => b !== id) : [...prev, id],
     )
   }
+  function toggleSafety(id: string) {
+    setSafetyConfirmed((prev) =>
+      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id],
+    )
+  }
   function addSamplePhoto(p: PhotoEntry) {
-    if (!photos.find((x) => x.file === p.file))
+    if (!photos.find((x) => x.url === p.url))
       setPhotos((prev) => [...prev, p])
   }
-  function removePhoto(file: string) {
-    setPhotos((prev) => prev.filter((p) => p.file !== file))
+  function removePhoto(url: string) {
+    setPhotos((prev) => prev.filter((p) => p.url !== url))
+  }
+  function makeCover(url: string) {
+    setPhotos((prev) => {
+      const cover = prev.find((p) => p.url === url)
+      if (!cover) return prev
+      return [cover, ...prev.filter((p) => p.url !== url)]
+    })
+  }
+
+  async function handlePhotoFiles(files: FileList | null) {
+    if (!files?.length) return
+    const selected = Array.from(files)
+    setPhotoError("")
+    setUploadingPhotos((count) => count + selected.length)
+    for (const file of selected) {
+      try {
+        const uploaded = await api.uploadListingFile(file, "photo")
+        setPhotos((prev) => [
+          ...prev,
+          { url: uploaded.url, name: uploaded.name, id: uploaded.id },
+        ])
+      } catch (e) {
+        setPhotoError(
+          e instanceof Error ? e.message : "Could not upload that photo.",
+        )
+      } finally {
+        setUploadingPhotos((count) => Math.max(0, count - 1))
+      }
+    }
+  }
+
+  async function handleDocumentFiles(files: FileList | null) {
+    if (!files?.length) return
+    const selected = Array.from(files)
+    setDocumentError("")
+    setUploadingDocuments((count) => count + selected.length)
+    for (const file of selected) {
+      try {
+        const uploaded = await api.uploadListingFile(file, "document")
+        setDocuments((prev) => [
+          ...prev,
+          {
+            url: uploaded.url,
+            name: uploaded.name,
+            size: uploaded.size,
+            id: uploaded.id,
+          },
+        ])
+      } catch (e) {
+        setDocumentError(
+          e instanceof Error ? e.message : "Could not upload that document.",
+        )
+      } finally {
+        setUploadingDocuments((count) => Math.max(0, count - 1))
+      }
+    }
+  }
+
+  function removeDocument(url: string) {
+    setDocuments((prev) => prev.filter((d) => d.url !== url))
   }
 
   function canAdvance() {
@@ -145,6 +250,11 @@ export default function AddListing() {
     if (step === 2) return amenities.length >= 1
     if (step === 3) return !!price && Number(price) > 0
     if (step === 4) return photos.length >= 1
+    if (step === 5)
+      return (
+        documents.length >= 1 &&
+        SAFETY_CONFIRMATIONS.every((c) => safetyConfirmed.includes(c.id))
+      )
     return true
   }
 
@@ -179,6 +289,16 @@ export default function AddListing() {
         availability: "Available now",
         tags: amenityLabels.slice(0, 8),
         photos: photos.map((p) => p.url),
+        photoFileIds: photos
+          .map((p) => p.id)
+          .filter((id): id is number => typeof id === "number"),
+        safetyConfirmations: SAFETY_CONFIRMATIONS.filter((c) =>
+          safetyConfirmed.includes(c.id),
+        ).map((c) => c.id),
+        safetyProofs: documents.map((d) => d.url),
+        documentFileIds: documents
+          .map((d) => d.id)
+          .filter((id): id is number => typeof id === "number"),
         amenities: amenityLabels,
         rules: rules
           ? rules
@@ -252,6 +372,8 @@ export default function AddListing() {
                 setCoordinates(null)
                 setAmenities([])
                 setPhotos([])
+                setDocuments([])
+                setSafetyConfirmed([])
                 setPrice("")
               }}
               className="flex-1 border border-gray-300 text-gray-700 font-semibold py-3 rounded-xl hover:bg-gray-50 transition-colors text-sm"
@@ -266,7 +388,7 @@ export default function AddListing() {
   }
 
   return (
-    <div className="min-h-dvh bg-gray-50 pb-32">
+    <div className="min-h-dvh bg-gray-50 pb-[calc(9rem_+_env(safe-area-inset-bottom))] md:pb-24">
       <header className="sticky top-0 z-40 bg-white border-b border-gray-100 shadow-sm">
         <div className="max-w-2xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between">
           <button
@@ -662,29 +784,72 @@ export default function AddListing() {
                 Add photos of your space
               </h1>
               <p className="text-gray-500 text-sm mt-1">
-                At least 1 photo required. You can add sample images or paste
-                URLs are not supported here; use samples for now if needed.
+                Upload at least 1 clear photo. The first photo becomes your
+                cover image.
               </p>
             </div>
+
+            <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-gray-300 bg-white px-6 py-8 text-center transition-colors hover:border-blue-400 hover:bg-blue-50/40">
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="sr-only"
+                onChange={(e) => {
+                  void handlePhotoFiles(e.target.files)
+                  e.target.value = ""
+                }}
+              />
+              <span className="text-3xl" aria-hidden="true">
+                📷
+              </span>
+              <span className="mt-2 block text-sm font-semibold text-gray-800">
+                Upload photos
+              </span>
+              <span className="mt-1 block text-xs text-gray-500">
+                JPG, PNG, WEBP, or GIF · up to 10 MB each
+              </span>
+            </label>
+
+            {photoError && (
+              <p className="text-xs text-red-600">{photoError}</p>
+            )}
+            {uploadingPhotos > 0 && (
+              <p className="text-xs font-medium text-blue-600">
+                Uploading {uploadingPhotos} photo
+                {uploadingPhotos === 1 ? "" : "s"}…
+              </p>
+            )}
+
             {photos.length > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {photos.map((p, i) => (
                   <div
-                    key={p.file}
+                    key={p.url}
                     className="relative group rounded-xl overflow-hidden aspect-video bg-gray-100"
                   >
                     <img
                       src={p.url}
-                      alt={p.file}
+                      alt={p.name}
                       className="w-full h-full object-cover"
                     />
-                    {i === 0 && (
+                    {i === 0 ? (
                       <span className="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
                         Cover
                       </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => makeCover(p.url)}
+                        className="absolute top-2 left-2 bg-black/50 text-white text-[10px] font-semibold px-2 py-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        Make cover
+                      </button>
                     )}
                     <button
-                      onClick={() => removePhoto(p.file)}
+                      type="button"
+                      onClick={() => removePhoto(p.url)}
+                      aria-label={`Remove ${p.name}`}
                       className="absolute top-2 right-2 w-6 h-6 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs"
                     >
                       ✕
@@ -693,18 +858,20 @@ export default function AddListing() {
                 ))}
               </div>
             )}
+
             <div>
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
-                Add sample photos
+                No photos handy? Add sample photos
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {SAMPLE_PHOTOS.map((p) => {
-                  const added = photos.find((x) => x.file === p.file)
+                  const added = photos.find((x) => x.url === p.url)
                   return (
                     <button
-                      key={p.file}
+                      type="button"
+                      key={p.url}
                       onClick={() =>
-                        added ? removePhoto(p.file) : addSamplePhoto(p)
+                        added ? removePhoto(p.url) : addSamplePhoto(p)
                       }
                       className={`relative rounded-xl overflow-hidden aspect-video border-2 transition-all ${
                         added
@@ -731,6 +898,123 @@ export default function AddListing() {
         )}
 
         {step === 5 && (
+          <div className="space-y-5">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">
+                Add supporting documents
+              </h1>
+              <p className="text-gray-500 text-sm mt-1">
+                Upload at least 1 document for admin compliance review, such as
+                a fire-safety inspection, business permit, or lease agreement.
+              </p>
+            </div>
+
+            <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-gray-300 bg-white px-6 py-8 text-center transition-colors hover:border-blue-400 hover:bg-blue-50/40">
+              <input
+                type="file"
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.jpg,.jpeg,.png,.webp"
+                multiple
+                className="sr-only"
+                onChange={(e) => {
+                  void handleDocumentFiles(e.target.files)
+                  e.target.value = ""
+                }}
+              />
+              <span className="text-3xl" aria-hidden="true">
+                📄
+              </span>
+              <span className="mt-2 block text-sm font-semibold text-gray-800">
+                Upload documents
+              </span>
+              <span className="mt-1 block text-xs text-gray-500">
+                PDF, Word, Excel, text, or image files · up to 10 MB each
+              </span>
+            </label>
+
+            {documentError && (
+              <p className="text-xs text-red-600">{documentError}</p>
+            )}
+            {uploadingDocuments > 0 && (
+              <p className="text-xs font-medium text-blue-600">
+                Uploading {uploadingDocuments} document
+                {uploadingDocuments === 1 ? "" : "s"}…
+              </p>
+            )}
+
+            {documents.length > 0 && (
+              <ul className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100 shadow-sm overflow-hidden">
+                {documents.map((doc) => (
+                  <li
+                    key={doc.url}
+                    className="flex items-center gap-3 px-4 py-3"
+                  >
+                    <span className="w-9 h-9 rounded-lg bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="w-5 h-5 fill-none stroke-current"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <path d="M14 2v6h6" />
+                        <path d="M8 13h8M8 17h6" />
+                      </svg>
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-gray-900 truncate">
+                        {doc.name}
+                      </p>
+                      <p className="text-xs text-gray-400">
+                        {formatFileSize(doc.size)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeDocument(doc.url)}
+                      aria-label={`Remove ${doc.name}`}
+                      className="w-7 h-7 rounded-full text-gray-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors"
+                    >
+                      ✕
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-3 shadow-sm">
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  Safety checklist
+                </p>
+                <p className="text-xs text-gray-500 mt-1">
+                  Confirm each item before submitting. All are required.
+                </p>
+              </div>
+              <div className="space-y-3">
+                {SAFETY_CONFIRMATIONS.map((item) => (
+                  <label
+                    key={item.id}
+                    className="flex items-start gap-3 cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={safetyConfirmed.includes(item.id)}
+                      onChange={() => toggleSafety(item.id)}
+                      className="mt-0.5 w-4 h-4 accent-blue-600 shrink-0"
+                    />
+                    <span className="text-sm text-gray-700 leading-snug">
+                      {item.label}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 6 && (
           <div className="space-y-5">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">
@@ -771,6 +1055,14 @@ export default function AddListing() {
                 },
                 { label: "Amenities", value: `${amenities.length} selected` },
                 { label: "Photos", value: `${photos.length} added` },
+                {
+                  label: "Documents",
+                  value: `${documents.length} uploaded`,
+                },
+                {
+                  label: "Safety checklist",
+                  value: `${safetyConfirmed.length} of ${SAFETY_CONFIRMATIONS.length} confirmed`,
+                },
               ].map((row) => (
                 <div
                   key={row.label}
@@ -787,7 +1079,7 @@ export default function AddListing() {
         )}
       </div>
 
-      <div className="fixed bottom-16 left-0 right-0 z-40 bg-white border-t border-gray-100 px-5 py-3">
+      <div className="fixed bottom-[calc(4rem_+_env(safe-area-inset-bottom))] left-0 right-0 z-40 bg-white border-t border-gray-100 px-3 sm:px-5 py-3 md:bottom-0 md:left-24">
         <div className="max-w-2xl mx-auto flex gap-3">
           {step > 0 && (
             <button

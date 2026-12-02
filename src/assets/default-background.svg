@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Default profile background">
+  <defs>
+    <linearGradient id="background-base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1E40AF" />
+      <stop offset="0.5" stop-color="#2563EB" />
+      <stop offset="1" stop-color="#60A5FA" />
+    </linearGradient>
+    <linearGradient id="background-glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.18" />
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="280" fill="url(#background-base)" />
+  <circle cx="1080" cy="24" r="210" fill="url(#background-glow)" />
+  <circle cx="980" cy="248" r="150" fill="#FFFFFF" opacity="0.06" />
+  <circle cx="180" cy="18" r="120" fill="#FFFFFF" opacity="0.05" />
+  <path
+    d="M0 212c150-38 260-48 408-20 134 25 236 72 382 60 146-12 254-70 410-52v80H0Z"
+    fill="#FFFFFF"
+    opacity="0.07"
+  />
+  <g fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.16">
+    <path d="M720 280V150h74v130" />
+    <path d="M794 280V108h104v172" />
+    <path d="M898 280V174h62v106" />
+    <path d="M746 178h20M746 206h20M746 234h20M826 138h28M826 170h28M826 202h28M826 234h28" />
+    <path d="M920 204h18M920 232h18" />
+  </g>
+</svg>

@@ -50,6 +50,7 @@ export type User = {
   birthday?: string | null
   province?: string | null
   gender?: string | null
+  avatarUrl?: string | null
   createdAt?: string
   isVerified: boolean
 }
@@ -71,6 +72,16 @@ export type UserProfile = {
   gender: string | null
   isVerified: boolean
   createdAt: string
+}
+
+export type PublicUserProfile = {
+  id: number
+  firstName: string
+  lastName: string
+  role: string
+  isVerified: boolean
+  avatarUrl: string | null
+  backgroundImageUrl: string | null
 }
 
 export type UpdateProfilePayload = {
@@ -155,8 +166,10 @@ export type MessageThread = {
   listingTitle: string
   renterId: number
   renterName: string
+  renterAvatarUrl: string | null
   ownerId: number
   ownerName: string
+  ownerAvatarUrl: string | null
   type: string
   lastMessageAt: string
   lastMessagePreview: string
@@ -221,12 +234,14 @@ export type DashboardSummary = {
 
 export const api = {
   getListings: (params?: {
+    ownerId?: number
     category?: string
     location?: string
     maxPrice?: number
     search?: string
   }) => {
     const qs = new URLSearchParams()
+    if (params?.ownerId !== undefined) qs.set("ownerId", String(params.ownerId))
     if (params?.category) qs.set("category", params.category)
     if (params?.location) qs.set("location", params.location)
     if (params?.maxPrice) qs.set("maxPrice", String(params.maxPrice))
@@ -321,15 +336,47 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
-  getListingReviews: (listingId: number | string) =>
-    request<ListingReview[]>(`/ListingReviews?listingId=${listingId}`),
-  getUserReviews: (params?: { reviewedUserId?: number; reviewerId?: number }) => {
+  getListingReviews: (
+    listingId: number | string,
+    params?: { reviewerId?: number; bookingId?: number },
+  ) => {
+    const qs = new URLSearchParams({ listingId: String(listingId) })
+    if (params?.reviewerId) qs.set("reviewerId", String(params.reviewerId))
+    if (params?.bookingId) qs.set("bookingId", String(params.bookingId))
+    return request<ListingReview[]>(`/ListingReviews?${qs}`)
+  },
+  createListingReview: (data: {
+    listingId: number
+    bookingId: number
+    rating: number
+    comment: string | null
+  }) =>
+    request<ListingReview>("/ListingReviews", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  getUserReviews: (params?: {
+    reviewedUserId?: number
+    reviewerId?: number
+    bookingId?: number
+  }) => {
     const qs = new URLSearchParams()
     if (params?.reviewedUserId) qs.set("reviewedUserId", String(params.reviewedUserId))
     if (params?.reviewerId) qs.set("reviewerId", String(params.reviewerId))
+    if (params?.bookingId) qs.set("bookingId", String(params.bookingId))
     const suffix = qs.toString() ? `?${qs}` : ""
     return request<UserReview[]>(`/UserReviews${suffix}`)
   },
+  createUserReview: (data: {
+    reviewedUserId: number
+    bookingId: number
+    rating: number
+    comment: string | null
+  }) =>
+    request<UserReview>("/UserReviews", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
 
   getNotifications: (userId: number) =>
     request<NotificationItem[]>(`/notifications?userId=${userId}`),
@@ -345,17 +392,29 @@ export const api = {
       `/dashboard/summary${ownerId ? `?ownerId=${ownerId}` : ""}`,
     ),
 
-  login: (email: string, password: string) =>
-    request<AuthResponse>(`/auth/login`, {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    }),
+  login: (email: string, password: string, otpCode?: string) =>
+    request<{
+      requiresOtp: boolean
+      expiresInSeconds: number
+      email?: string
+      devCode?: string
+      token?: string
+      user?: User
+    }>(
+      `/auth/login`,
+      {
+        method: "POST",
+        body: JSON.stringify({ email, password, otpCode }),
+      },
+    ),
   register: (data: any) =>
     request<AuthResponse>(`/auth/register`, {
       method: "POST",
       body: JSON.stringify(data),
     }),
   getProfile: () => request<UserProfile>(`/users/me`),
+  getPublicProfile: (userId: number) =>
+    request<PublicUserProfile>(`/users/${userId}`),
   updateProfile: (data: UpdateProfilePayload) =>
     request<ProfileResponse>(`/users/me`, {
       method: "PUT",
@@ -381,6 +440,12 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ phone, code, purpose }),
     }),
+  /** Sends an email verification code (email OTP). */
+  sendEmailOtp: (email: string, purpose: "register" | "login") =>
+    sendEmailOtp(email, purpose),
+  /** Verifies an email verification code (email OTP). */
+  verifyEmailOtp: (email: string, code: string, purpose: "register" | "login") =>
+    verifyEmailOtp(email, code, purpose),
 }
 
 export function getStoredUser(): User | null {
@@ -392,3 +457,65 @@ export function getStoredUser(): User | null {
     return null
   }
 }
+
+/** Sends an email verification code and returns status. */
+async function sendEmailOtp(
+  email: string,
+  purpose: "register" | "login",
+): Promise<{ sent: boolean; error?: string; expiresInSeconds: number; devCode?: string | null }> {
+  const body = JSON.stringify({ email, purpose })
+  const res = await fetch(`${API_BASE}/auth/send-otp`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body,
+  })
+  if (!res.ok) {
+    const text = await res.text()
+    let message = text || `Failed to send OTP: ${res.status}`
+    try {
+      const data = JSON.parse(text)
+      if (data && typeof data.message === "string") message = data.message
+    } catch {
+      /* not json */
+    }
+    throw new Error(message)
+  }
+  return res.json() as Promise<{
+    sent: boolean
+    error?: string
+    expiresInSeconds: number
+    devCode?: string | null
+  }>
+}
+
+/** Verifies an email OTP and returns the verification response. */
+async function verifyEmailOtp(
+  email: string,
+  code: string,
+  purpose: "register" | "login",
+): Promise<{ verified: boolean; message?: string }> {
+  const body = JSON.stringify({ email, code, purpose })
+  const res = await fetch(`${API_BASE}/auth/verify-otp`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body,
+  })
+  if (!res.ok) {
+    const text = await res.text()
+    let message = text || `Failed to verify OTP: ${res.status}`
+    try {
+      const data = JSON.parse(text)
+      if (data && typeof data.message === "string") message = data.message
+    } catch {
+      /* not json */
+    }
+    throw new Error(message)
+  }
+  return res.json() as Promise<{ verified: boolean; message?: string }>
+}
+
+export { sendEmailOtp, verifyEmailOtp }

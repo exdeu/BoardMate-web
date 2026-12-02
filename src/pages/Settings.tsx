@@ -61,6 +61,10 @@ function storeSession(token: string, profile: UserProfile) {
     gender: profile.gender,
     createdAt: profile.createdAt,
     isVerified: profile.isVerified,
+    avatarUrl: profile.avatarUrl ?? null,
+    backgroundImageUrl: profile.backgroundImageUrl ?? null,
+    avatarFileId: profile.avatarFileId ?? null,
+    backgroundFileId: profile.backgroundFileId ?? null,
   }
   localStorage.setItem("token", token)
   localStorage.setItem("user", JSON.stringify(user))

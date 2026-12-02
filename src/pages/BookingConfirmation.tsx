@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useNavigate, useSearchParams } from "react-router"
 import BottomNav from "../components/BottomNav"
+import UserProfileLink from "../components/UserProfileLink"
 import { api, getStoredUser, type Booking } from "../lib/api"
 
 export default function BookingConfirmation() {
@@ -322,7 +323,16 @@ export default function BookingConfirmation() {
                         <div>
                           <p className="text-xs text-gray-400">Renter</p>
                           <p className="font-semibold text-gray-800 mt-0.5">
-                            {selected.renterName || "—"}
+                            {selected.renterName ? (
+                              <UserProfileLink
+                                userId={selected.renterId}
+                                className="hover:text-blue-600 hover:underline"
+                              >
+                                {selected.renterName}
+                              </UserProfileLink>
+                            ) : (
+                              "—"
+                            )}
                           </p>
                         </div>
                       </div>

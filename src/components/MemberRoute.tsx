@@ -8,12 +8,13 @@ function normalizePath(pathname: string): string {
   return pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname
 }
 
-/** Keeps admin in the admin console, owners out of listings, and guests signed in. */
+/** Redirects guests from member pages while allowing public listing details. */
 export default function MemberRoute() {
   const user = getStoredUser()
   const { pathname } = useLocation()
   const role = normalizeRole(user?.role)
   const path = normalizePath(pathname)
+  const isPublicListingDetail = /^\/listing\/\d+$/.test(path)
 
   if (role === "admin") {
     return <Navigate to="/admin" replace />
@@ -29,9 +30,9 @@ export default function MemberRoute() {
     }
   }
 
-  // Owner and customer pages (including listing details) require a signed-in user.
+  // Keep member pages private while allowing guests to view listing details.
   if (!user || role === "guest") {
-    if (!GUEST_ALLOWED_PATHS.has(path)) {
+    if (!GUEST_ALLOWED_PATHS.has(path) && !isPublicListingDetail) {
       return <Navigate to="/login" replace />
     }
   }

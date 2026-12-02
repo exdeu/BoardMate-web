@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router"
 import BottomNav from "../components/BottomNav"
+import UserProfileLink from "../components/UserProfileLink"
 import {
   api,
   getStoredUser,
@@ -205,7 +206,13 @@ export default function CustomerDashboard() {
                             {booking.listingTitle}
                           </p>
                           <p className="text-xs text-gray-500 mt-0.5">
-                            {booking.ownerName} · {booking.durationMonths} mo ·
+                            <UserProfileLink
+                              userId={booking.ownerId}
+                              className="font-medium text-blue-600 hover:underline"
+                            >
+                              {booking.ownerName}
+                            </UserProfileLink>{" "}
+                            · {booking.durationMonths} mo ·
                             Move-in {formatDate(booking.moveInDate)}
                           </p>
                           <p className="text-xs text-blue-600 font-medium mt-1">
@@ -242,20 +249,32 @@ export default function CustomerDashboard() {
                     </div>
                   ) : (
                     threads.slice(0, 5).map((thread) => (
-                      <button
+                      <div
                         key={thread.id}
-                        onClick={() => navigate("/messages")}
-                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 sm:px-4 sm:py-3 text-left hover:bg-blue-50/50"
+                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 sm:px-4 sm:py-3 hover:bg-blue-50/50"
                       >
                         <div className="min-w-0">
                           <p className="font-semibold text-gray-900 truncate">
-                            {thread.renterId === userId
-                              ? thread.ownerName
-                              : thread.renterName}
+                            <UserProfileLink
+                              userId={
+                                thread.renterId === userId
+                                  ? thread.ownerId
+                                  : thread.renterId
+                              }
+                              className="hover:text-blue-600 hover:underline"
+                            >
+                              {thread.renterId === userId
+                                ? thread.ownerName
+                                : thread.renterName}
+                            </UserProfileLink>
                           </p>
-                          <p className="text-xs text-gray-500 truncate mt-0.5">
+                          <button
+                            type="button"
+                            onClick={() => navigate("/messages")}
+                            className="w-full text-left text-xs text-gray-500 truncate mt-0.5"
+                          >
                             {thread.lastMessagePreview || thread.listingTitle}
-                          </p>
+                          </button>
                         </div>
                         <div className="shrink-0 flex items-center gap-2">
                           {thread.unreadCount > 0 && (
@@ -269,7 +288,7 @@ export default function CustomerDashboard() {
                             {formatDate(thread.lastMessageAt)}
                           </span>
                         </div>
-                      </button>
+                      </div>
                     ))
                   )}
                 </div>

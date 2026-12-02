@@ -8,15 +8,56 @@ export default function Login() {
   const [mode, setMode] = useState<"login" | "signup">("login")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [name, setName] = useState("")
+  const [firstName, setFirstName] = useState("")
+  const [lastName, setLastName] = useState("")
+  const [phone, setPhone] = useState("")
+  const [birthday, setBirthday] = useState("")
+  const [province, setProvince] = useState("")
+  const [gender, setGender] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const [otpChallenge, setOtpChallenge] = useState<{
+    requiresOtp: boolean
+    expiresInSeconds: number
+    devCode?: string | null
+    email?: string
+  } | null>(null)
+
+  const [otp, setOtp] = useState(["", "", "", "", "", ""])
+
+  // True when an email OTP challenge is active (email/password already validated).
+  const otpRequired = otpChallenge?.requiresOtp === true && Boolean(otpChallenge?.email)
+  const otpCode = otp.join("").trim()
+
+  function otpChange(i: number, val: string) {
+    const digits = val.replace(/\D/g, "")
+    const next = [...otp]
+    if (digits.length === 0) {
+      // Clearing this cell.
+      next[i] = ""
+      setOtp(next)
+      return
+    }
+    // Fill this cell and any following cells (supports typing + paste).
+    for (let k = 0; k < digits.length && i + k < 6; k++) {
+      next[i + k] = digits[k]
+    }
+    setOtp(next)
+    // Auto-focus the next empty cell (or the last cell).
+    const target = Math.min(5, i + digits.length)
+    const el = document.getElementById(`otp-${target}`)
+    if (el) (el as HTMLInputElement).focus()
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError("")
-    if (!email || !password || (mode === "signup" && !name)) {
+    if (
+      !email ||
+      !password ||
+      (mode === "signup" && (!firstName.trim() || !lastName.trim()))
+    ) {
       setError("Please fill in all fields.")
       return
     }
@@ -32,21 +73,67 @@ export default function Login() {
     let destination = "/listings"
     try {
       if (mode === "signup") {
-        const parts = name.trim().split(/\s+/)
-        const firstName = parts[0] || "User"
-        const lastName = parts.slice(1).join(" ") || "Account"
-        const res = await api.register({ email, password, firstName, lastName, role: "renter" })
-        localStorage.setItem("token", res.token)
-        localStorage.setItem("user", JSON.stringify(res.user))
-        window.dispatchEvent(new Event("boardmate:user-changed"))
-      } else {
-        const res = await api.login(email, password)
+        if (otpChallenge?.requiresOtp) {
+          // Second step: finish registration with the OTP typed into the inputs.
+          const code = otp.join("").trim()
+          if (code.length < 6) throw new Error("Enter the 6-digit verification code.")
+          const res = await api.register({
+            email,
+            password,
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            phone: phone.trim() || null,
+            birthday: birthday || null,
+            province: province.trim() || null,
+            gender: gender || null,
+            role: "renter",
+            otpCode: code,
+          })
+          localStorage.setItem("token", res.token)
+          localStorage.setItem("user", JSON.stringify(res.user))
+          window.dispatchEvent(new Event("boardmate:user-changed"))
+          navigate("/listings")
+          return
+        }
+        // First challenge: send OTP to email.
+        const status = await api.sendEmailOtp(email, "register")
+        setOtpChallenge({ requiresOtp: true, expiresInSeconds: status.expiresInSeconds, devCode: status.devCode, email })
+        return
+      }
+
+      // Login path.
+      if (otpChallenge?.requiresOtp) {
+        // Second step: verify the OTP that was just sent.
+        // Use the 6-digit code the user typed into the OTP inputs.
+        const code = otp.join("").trim()
+        if (code.length < 6) throw new Error("Enter the 6-digit verification code.")
+        const otpEmail = otpChallenge.email ?? email
+        // Login validates and consumes the code while returning the auth token.
+        const res = await api.login(otpEmail, password, code)
+        if (!res.token || !res.user) throw new Error("Login failed. Please try again.")
         localStorage.setItem("token", res.token)
         localStorage.setItem("user", JSON.stringify(res.user))
         window.dispatchEvent(new Event("boardmate:user-changed"))
         const role = normalizeRole(res.user.role)
         destination = role === "admin" ? "/admin" : role === "owner" ? "/dashboard" : "/listings"
+        navigate(destination)
+        return
       }
+
+      // First step: initiate login with password OTP challenge.
+      const challenge = await api.login(email, password)
+      if (challenge.requiresOtp) {
+        setOtpChallenge(challenge)
+        return
+      }
+
+      // No OTP needed; login succeeded.
+      if (!challenge.token || !challenge.user) throw new Error("Login failed. Please try again.")
+      localStorage.setItem("token", challenge.token)
+      localStorage.setItem("user", JSON.stringify(challenge.user))
+      window.dispatchEvent(new Event("boardmate:user-changed"))
+      const role = normalizeRole(challenge.user.role)
+      destination = role === "admin" ? "/admin" : role === "owner" ? "/dashboard" : "/listings"
       navigate(destination)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed.")
@@ -87,161 +174,289 @@ export default function Login() {
           </p>
         </div>
 
-        {/* Social buttons */}
-        <div className="space-y-3 mb-6">
-          <button className="w-full flex items-center justify-center gap-3 border border-gray-300 rounded-xl py-3 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-colors">
-            <svg
-              viewBox="0 0 24 24"
-              className="w-5 h-5 shrink-0"
-              aria-hidden="true"
-            >
-              <path
-                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                fill="#4285F4"
-              />
-              <path
-                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                fill="#34A853"
-              />
-              <path
-                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                fill="#FBBC05"
-              />
-              <path
-                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                fill="#EA4335"
-              />
-            </svg>
-            Continue with Google
-          </button>
-          <button className="w-full flex items-center justify-center gap-3 border border-gray-300 rounded-xl py-3 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-colors">
-            <svg
-              viewBox="0 0 24 24"
-              className="w-5 h-5 fill-current text-gray-800 shrink-0"
-              aria-hidden="true"
-            >
-              <path d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.342-3.369-1.342-.454-1.155-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0 1 12 6.836a9.59 9.59 0 0 1 2.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z" />
-            </svg>
-            Continue with GitHub
-          </button>
-        </div>
-
-        {/* Divider */}
-        <div className="relative mb-6">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-gray-200" />
-          </div>
-          <div className="relative flex justify-center">
-            <span className="bg-white px-4 text-xs text-gray-400 font-medium uppercase tracking-wide">
-              or
-            </span>
-          </div>
-        </div>
-
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          {mode === "signup" && (
-            <div>
-              <label
-                htmlFor="name"
-                className="block text-sm font-medium text-gray-700 mb-1.5"
-              >
-                Full name
-              </label>
-              <input
-                id="name"
-                type="text"
-                autoComplete="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Maria Santos"
-                className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
-              />
-            </div>
-          )}
-
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-gray-700 mb-1.5"
-            >
-              Email address
-            </label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="maria@example.com"
-              className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
-            />
-          </div>
-
-          <div>
-            <div className="flex justify-between items-center mb-1.5">
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium text-gray-700"
-              >
-                Password
-              </label>
-              {mode === "login" && (
-                <button
-                  type="button"
-                  className="text-xs text-blue-600 hover:underline font-medium"
-                >
-                  Forgot password?
-                </button>
+          {/* OTP Verification Step: Show 6-digit OTP input boxes when OTP is required */}
+          {otpRequired ? (
+            <div className="space-y-3">
+              <p className="text-xs text-gray-500">
+                We sent a 6-digit code to{" "}
+                <span className="font-semibold text-gray-700">
+                  {otpChallenge.email}
+                </span>
+              </p>
+              <div className="flex gap-1.5 sm:gap-2 justify-center">
+                {[...Array(6).keys()].map((i) => (
+                  <input
+                    key={i}
+                    id={`otp-${i}`}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={1}
+                    value={otp[i]}
+                    onChange={(e) => otpChange(i, e.target.value)}
+                    autoFocus={i === 0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Backspace") {
+                        if (otp[i]) {
+                          // Clear current cell; stay here.
+                          const next = [...otp]; next[i] = ""; setOtp(next)
+                        } else if (i > 0) {
+                          // Move back to previous cell and clear it.
+                          const next = [...otp]; next[i - 1] = ""; setOtp(next)
+                          const el = document.getElementById(`otp-${i - 1}`)
+                          if (el) (el as HTMLInputElement).focus()
+                        }
+                        e.preventDefault()
+                      }
+                    }}
+                    className="w-9 h-12 sm:w-11 sm:h-14 text-center text-lg sm:text-xl font-bold border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors border-gray-200"
+                  />
+                ))}
+              </div>
+              {otpChallenge.devCode && (
+                <p className="text-center text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                  Dev OTP:{" "}
+                  <span className="font-mono font-semibold">{otpChallenge.devCode}</span>
+                </p>
               )}
-            </div>
-            <div className="relative">
-              <input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete={
-                  mode === "login" ? "current-password" : "new-password"
-                }
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
-                className="w-full border border-gray-300 rounded-xl px-4 py-3 pr-11 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
-              />
               <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                type="submit"
+                disabled={otpCode.length < 6 || loading}
+                className="w-full bg-blue-600 text-white font-bold py-3.5 rounded-xl hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors text-sm mt-2"
               >
-                {showPassword ? (
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="w-5 h-5 fill-none stroke-current"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
-                  </svg>
+                {loading ? (
+                  <>
+                    <svg
+                      className="animate-spin w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      />
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z"
+                      />
+                    </svg>{" "}
+                    Verifying...
+                  </>
                 ) : (
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="w-5 h-5 fill-none stroke-current"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
+                  "Verify"
                 )}
               </button>
             </div>
-          </div>
+          ) : (
+            /* Normal Email & Password Form */
+            <>
+              {mode === "signup" && (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label
+                        htmlFor="firstName"
+                        className="block text-sm font-medium text-gray-700 mb-1.5"
+                      >
+                        First name
+                      </label>
+                      <input
+                        id="firstName"
+                        type="text"
+                        autoComplete="given-name"
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        placeholder="Maria"
+                        className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="lastName"
+                        className="block text-sm font-medium text-gray-700 mb-1.5"
+                      >
+                        Last name
+                      </label>
+                      <input
+                        id="lastName"
+                        type="text"
+                        autoComplete="family-name"
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        placeholder="Santos"
+                        className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label
+                        htmlFor="phone"
+                        className="block text-sm font-medium text-gray-700 mb-1.5"
+                      >
+                        Phone (optional)
+                      </label>
+                      <input
+                        id="phone"
+                        type="tel"
+                        autoComplete="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="Phone number"
+                        className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="birthday"
+                        className="block text-sm font-medium text-gray-700 mb-1.5"
+                      >
+                        Birthday (optional)
+                      </label>
+                      <input
+                        id="birthday"
+                        type="date"
+                        autoComplete="bday"
+                        value={birthday}
+                        onChange={(e) => setBirthday(e.target.value)}
+                        className="w-full border border-gray-300 rounded-xl px-3 py-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label
+                        htmlFor="province"
+                        className="block text-sm font-medium text-gray-700 mb-1.5"
+                      >
+                        Province (optional)
+                      </label>
+                      <input
+                        id="province"
+                        type="text"
+                        autoComplete="address-level1"
+                        value={province}
+                        onChange={(e) => setProvince(e.target.value)}
+                        placeholder="Province"
+                        className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="gender"
+                        className="block text-sm font-medium text-gray-700 mb-1.5"
+                      >
+                        Gender (optional)
+                      </label>
+                      <select
+                        id="gender"
+                        value={gender}
+                        onChange={(e) => setGender(e.target.value)}
+                        className="w-full border border-gray-300 rounded-xl px-3 py-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow bg-white"
+                      >
+                        <option value="">Select</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Prefer not to say">Prefer not to say</option>
+                      </select>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <div>
+                <label
+                  htmlFor="email"
+                  className="block text-sm font-medium text-gray-700 mb-1.5"
+                >
+                  Email address
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="maria@example.com"
+                  className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between items-center mb-1.5">
+                  <label
+                    htmlFor="password"
+                    className="block text-sm font-medium text-gray-700"
+                  >
+                    Password
+                  </label>
+                  {mode === "login" && (
+                    <button
+                      type="button"
+                      className="text-xs text-blue-600 hover:underline font-medium"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete={
+                      mode === "login" ? "current-password" : "new-password"
+                    }
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="At least 6 characters"
+                    className="w-full border border-gray-300 rounded-xl px-4 py-3 pr-11 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? (
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="w-5 h-5 fill-none stroke-current"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                        <line x1="1" y1="1" x2="23" y2="23" />
+                      </svg>
+                    ) : (
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="w-5 h-5 fill-none stroke-current"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
 
           {/* Password strength (sign up) */}
-          {mode === "signup" && password.length > 0 && (
+          {mode === "signup" && password.length > 0 && !otpRequired && (
             <div className="space-y-1.5">
               <div className="flex gap-1">
                 {[1, 2, 3, 4].map((level) => (
@@ -280,98 +495,75 @@ export default function Login() {
                   d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0zm-7 4a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-1-9a1 1 0 0 0-1 1v4a1 1 0 1 0 2 0V6a1 1 0 0 0-1-1z"
                   clipRule="evenodd"
                 />
+                <path fillRule="evenodd" d="M2 6a2 2 0 1 1 0-4 2 2 0 0 1 0 4z" clipRule="evenodd" />
               </svg>
               <p className="text-sm text-red-600">{error}</p>
             </div>
           )}
 
-          {/* Terms */}
-          {mode === "signup" && (
-            <p className="text-xs text-gray-400 leading-relaxed">
-              By creating an account, you agree to our{" "}
-              <a href="#" className="text-blue-600 hover:underline">
-                Terms of Service
-              </a>{" "}
-              and{" "}
-              <a href="#" className="text-blue-600 hover:underline">
-                Privacy Policy
-              </a>
-              .
-            </p>
+          {/* Only the OTP "Verify" button is shown once OTP is required. */}
+          {!otpRequired && (
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-3.5 rounded-xl transition-colors flex items-center justify-center gap-2 text-sm mt-4"
+            >
+              {loading ? (
+                <>
+                  <svg
+                    className="w-4 h-4 animate-spin"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                    />
+                  </svg>
+                  {mode === "login" ? "Signing in…" : "Creating account…"}
+                </>
+              ) : mode === "login" ? (
+                "Sign in"
+              ) : (
+                "Create account"
+              )}
+            </button>
           )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-3.5 rounded-xl transition-colors flex items-center justify-center gap-2 text-sm mt-1"
-          >
-            {loading ? (
-              <>
-                <svg
-                  className="w-4 h-4 animate-spin"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  />
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                  />
-                </svg>
-                {mode === "login" ? "Signing in…" : "Creating account…"}
-              </>
-            ) : mode === "login" ? (
-              "Sign in"
-            ) : (
-              "Create account"
-            )}
-          </button>
         </form>
 
-        {/* Toggle mode */}
-        <p className="text-center text-sm text-gray-500 mt-6">
-          {mode === "login"
-            ? "Don't have an account?"
-            : "Already have an account?"}{" "}
-          <button
-            onClick={() =>
-              mode === "login" ? navigate("/register") : setMode("login")
-            }
-            className="text-blue-600 font-semibold hover:underline"
-          >
-            {mode === "login" ? "Sign up" : "Sign in"}
-          </button>
-        </p>
-
-        {/* Back link */}
-        <div className="mt-6 pt-5 border-t border-gray-100 text-center">
-          <button
-            onClick={() => navigate("/")}
-            className="text-sm text-gray-400 hover:text-blue-600 transition-colors inline-flex items-center gap-1.5"
-          >
-            <svg
-              viewBox="0 0 20 20"
-              className="w-4 h-4 fill-current"
-              aria-hidden="true"
+        {!otpRequired && (
+          <p className="mt-6 text-center text-sm text-gray-500">
+            {mode === "login"
+              ? "Don't have an account?"
+              : "Already have an account?"}{" "}
+            <button
+              type="button"
+              onClick={() => {
+                if (mode === "login") {
+                  navigate("/register")
+                  return
+                }
+                setMode(mode === "login" ? "signup" : "login")
+                setOtpChallenge(null)
+                setOtp(["", "", "", "", "", ""])
+                setError("")
+              }}
+              className="font-semibold text-blue-600 hover:underline"
             >
-              <path
-                fillRule="evenodd"
-                d="M9.707 16.707a1 1 0 0 1-1.414 0l-6-6a1 1 0 0 1 0-1.414l6-6a1 1 0 0 1 1.414 1.414L5.414 9H17a1 1 0 1 1 0 2H5.414l4.293 4.293a1 1 0 0 1 0 1.414z"
-                clipRule="evenodd"
-              />
-            </svg>
-            Back to browsing
-          </button>
-        </div>
+              {mode === "login" ? "Sign up" : "Sign in"}
+            </button>
+          </p>
+        )}
       </div>
     </div>
   )

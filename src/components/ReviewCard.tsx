@@ -1,3 +1,5 @@
+import UserProfileLink from "./UserProfileLink"
+
 function StarIcon({ filled }: { filled: boolean }) {
   return (
     <svg viewBox="0 0 32 32" className={`w-3.5 h-3.5 ${filled ? "fill-blue-500" : "fill-gray-200"}`} aria-hidden="true">
@@ -12,9 +14,10 @@ type ReviewCardProps = {
   comment: string | null;
   createdAt: string;
   label?: string;
+  userId?: number;
 };
 
-export default function ReviewCard({ name, rating, comment, createdAt, label = "Reviewer" }: ReviewCardProps) {
+export default function ReviewCard({ name, rating, comment, createdAt, label = "Reviewer", userId }: ReviewCardProps) {
   const date = new Date(createdAt);
   const dateLabel = Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString();
   const initials = name.trim().split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase() || "U";
@@ -28,7 +31,18 @@ export default function ReviewCard({ name, rating, comment, createdAt, label = "
             {initials}
           </div>
           <div className="min-w-0">
-            <p className="font-semibold text-gray-900 truncate">{name}</p>
+            <p className="font-semibold text-gray-900 truncate">
+              {userId ? (
+                <UserProfileLink
+                  userId={userId}
+                  className="hover:text-blue-600 hover:underline"
+                >
+                  {name}
+                </UserProfileLink>
+              ) : (
+                name
+              )}
+            </p>
             <p className="text-xs text-gray-400 truncate">
               {label}{dateLabel ? ` · ${dateLabel}` : ""}
             </p>

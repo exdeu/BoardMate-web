@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import { useNavigate, useParams } from "react-router"
 import BottomNav from "../components/BottomNav"
+import UserProfileLink from "../components/UserProfileLink"
 import { api, getStoredUser, type Booking, type Listing } from "../lib/api"
-import { isOwner } from "../lib/roles"
+import { isOwner, normalizeRole } from "../lib/roles"
 
 interface StatusMeta {
   label: string
@@ -30,10 +31,20 @@ function formatMoney(value: number) {
 }
 
 function leaseEndDate(booking: Booking) {
-  const end = new Date(booking.moveInDate)
-  if (Number.isNaN(end.getTime())) return "—"
-  end.setMonth(end.getMonth() + booking.durationMonths)
-  return end.toLocaleDateString()
+  return getLeaseEndDate(booking)?.toLocaleDateString() ?? "—"
+}
+
+function getLeaseEndDate(booking: Booking) {
+  const start = new Date(booking.moveInDate)
+  if (Number.isNaN(start.getTime())) return null
+
+  const day = start.getDate()
+  const end = new Date(start)
+  end.setDate(1)
+  end.setMonth(start.getMonth() + booking.durationMonths)
+  const lastDay = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate()
+  end.setDate(Math.min(day, lastDay))
+  return end
 }
 
 function initials(name: string) {
@@ -73,6 +84,65 @@ function DetailItem({ label, value }: DetailItemProps) {
   )
 }
 
+interface ReviewFormProps {
+  title: string
+  rating: number
+  comment: string
+  saving: boolean
+  onRatingChange: (rating: number) => void
+  onCommentChange: (comment: string) => void
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+}
+
+function ReviewForm({
+  title,
+  rating,
+  comment,
+  saving,
+  onRatingChange,
+  onCommentChange,
+  onSubmit,
+}: ReviewFormProps) {
+  return (
+    <form onSubmit={onSubmit} className="rounded-xl border border-gray-100 p-4">
+      <h3 className="font-semibold text-gray-900">{title}</h3>
+      <div className="mt-2 flex gap-1" aria-label={`${title} rating`}>
+        {[1, 2, 3, 4, 5].map((score) => (
+          <button
+            key={score}
+            type="button"
+            aria-label={`${score} star${score === 1 ? "" : "s"}`}
+            aria-pressed={rating === score}
+            onClick={() => onRatingChange(score)}
+            className={`text-2xl leading-none ${
+              score <= rating ? "text-amber-400" : "text-gray-300"
+            }`}
+          >
+            ★
+          </button>
+        ))}
+      </div>
+      <label className="mt-3 block text-xs font-medium text-gray-600">
+        Comment (optional)
+        <textarea
+          value={comment}
+          onChange={(event) => onCommentChange(event.target.value)}
+          rows={3}
+          className="mt-1 w-full resize-y rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900"
+          placeholder="Share a little about your experience"
+        />
+      </label>
+      <button
+        type="submit"
+        disabled={saving || rating === 0}
+        className="mt-3 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {saving ? "Submitting…" : "Submit review"}
+      </button>
+    </form>
+  )
+}
+
 export default function BookingDetail() {
   const navigate = useNavigate()
   const { id = "" } = useParams()
@@ -82,6 +152,25 @@ export default function BookingDetail() {
   const [error, setError] = useState("")
   const [updating, setUpdating] = useState(false)
   const [actionError, setActionError] = useState("")
+  const [now, setNow] = useState(() => Date.now())
+  const [reviewStatusLoading, setReviewStatusLoading] = useState(false)
+  const [reviewStatusError, setReviewStatusError] = useState("")
+  const [reviewReload, setReviewReload] = useState(0)
+  const [hasListingReview, setHasListingReview] = useState(false)
+  const [hasOwnerReview, setHasOwnerReview] = useState(false)
+  const [propertyRating, setPropertyRating] = useState(0)
+  const [propertyComment, setPropertyComment] = useState("")
+  const [ownerRating, setOwnerRating] = useState(0)
+  const [ownerComment, setOwnerComment] = useState("")
+  const [reviewSaving, setReviewSaving] = useState<"property" | "owner" | null>(
+    null,
+  )
+  const [reviewError, setReviewError] = useState("")
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     if (!id) return
@@ -112,6 +201,58 @@ export default function BookingDetail() {
     }
   }, [id])
 
+  const currentUser = getStoredUser()
+  const isBookingRenter =
+    !!booking &&
+    currentUser?.id === booking.renterId &&
+    normalizeRole(currentUser?.role) === "customer"
+
+  useEffect(() => {
+    if (
+      !booking ||
+      !isBookingRenter ||
+      !APPROVED_STATUSES.has(booking.status.toLowerCase())
+    ) {
+      setReviewStatusLoading(false)
+      return
+    }
+
+    let active = true
+    setReviewStatusLoading(true)
+    setReviewStatusError("")
+    setHasListingReview(false)
+    setHasOwnerReview(false)
+    Promise.all([
+      api.getListingReviews(booking.listingId, {
+        reviewerId: booking.renterId,
+        bookingId: booking.id,
+      }),
+      api.getUserReviews({
+        reviewedUserId: booking.ownerId,
+        reviewerId: booking.renterId,
+        bookingId: booking.id,
+      }),
+    ])
+      .then(([listingReviews, userReviews]) => {
+        if (!active) return
+        setHasListingReview(listingReviews.length > 0)
+        setHasOwnerReview(userReviews.length > 0)
+      })
+      .catch((e) => {
+        if (active)
+          setReviewStatusError(
+            e instanceof Error ? e.message : "Unable to check review status.",
+          )
+      })
+      .finally(() => {
+        if (active) setReviewStatusLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [booking, isBookingRenter, reviewReload])
+
   if (loading)
     return (
       <div className="min-h-dvh flex items-center justify-center text-gray-500">
@@ -129,6 +270,12 @@ export default function BookingDetail() {
   const status = booking.status.toLowerCase()
   const pending = status === "pending"
   const canDecide = pending && isOwner(getStoredUser())
+  const reviewEndDate = getLeaseEndDate(booking)
+  const canReview =
+    isBookingRenter &&
+    APPROVED_STATUSES.has(status) &&
+    reviewEndDate !== null &&
+    reviewEndDate.getTime() <= now
   const durationLabel = `${booking.durationMonths} month${
     booking.durationMonths === 1 ? "" : "s"
   }`
@@ -165,6 +312,49 @@ export default function BookingDetail() {
       )
     } finally {
       setUpdating(false)
+    }
+  }
+
+  async function submitReview(
+    target: "property" | "owner",
+    event: FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault()
+    if (!canReview) return
+
+    const rating = target === "property" ? propertyRating : ownerRating
+    if (rating < 1 || rating > 5) {
+      setReviewError("Select a star rating before submitting.")
+      return
+    }
+
+    setReviewError("")
+    setReviewSaving(target)
+    try {
+      if (target === "property") {
+        await api.createListingReview({
+          listingId: booking.listingId,
+          bookingId,
+          rating,
+          comment: propertyComment.trim() || null,
+        })
+        setHasListingReview(true)
+      } else {
+        await api.createUserReview({
+          reviewedUserId: booking.ownerId,
+          bookingId,
+          rating,
+          comment: ownerComment.trim() || null,
+        })
+        setHasOwnerReview(true)
+      }
+    } catch (e) {
+      setReviewError(
+        e instanceof Error ? e.message : "Unable to submit your review.",
+      )
+      setReviewReload((value) => value + 1)
+    } finally {
+      setReviewSaving(null)
     }
   }
 
@@ -280,6 +470,77 @@ export default function BookingDetail() {
           </section>
         )}
 
+        {isBookingRenter && APPROVED_STATUSES.has(status) && (
+          <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-6">
+            <h2 className="font-bold text-gray-900">Rate your rental</h2>
+            {!canReview ? (
+              <p className="mt-2 text-sm text-gray-500">
+                You can rate the property and owner after your rental ends on{" "}
+                {leaseEndDate(booking)}.
+              </p>
+            ) : reviewStatusLoading ? (
+              <p className="mt-2 text-sm text-gray-500">
+                Checking your review status…
+              </p>
+            ) : reviewStatusError ? (
+              <div className="mt-2">
+                <p className="text-sm text-red-600">{reviewStatusError}</p>
+                <button
+                  type="button"
+                  onClick={() => setReviewReload((value) => value + 1)}
+                  className="mt-2 text-sm font-semibold text-blue-600 hover:underline"
+                >
+                  Try again
+                </button>
+              </div>
+            ) : (
+              <>
+                <p className="mt-1 text-sm text-gray-500">
+                  Your rental has ended. Share your experience with the
+                  property and its owner.
+                </p>
+                {reviewError && (
+                  <p role="alert" className="mt-3 text-sm text-red-600">
+                    {reviewError}
+                  </p>
+                )}
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
+                  {hasListingReview ? (
+                    <p className="rounded-xl bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
+                      You have rated this property for this booking.
+                    </p>
+                  ) : (
+                    <ReviewForm
+                      title="Rate the property"
+                      rating={propertyRating}
+                      comment={propertyComment}
+                      saving={reviewSaving !== null}
+                      onRatingChange={setPropertyRating}
+                      onCommentChange={setPropertyComment}
+                      onSubmit={(event) => void submitReview("property", event)}
+                    />
+                  )}
+                  {hasOwnerReview ? (
+                    <p className="rounded-xl bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
+                      You have rated the owner for this booking.
+                    </p>
+                  ) : (
+                    <ReviewForm
+                      title={`Rate ${booking.ownerName || "the owner"}`}
+                      rating={ownerRating}
+                      comment={ownerComment}
+                      saving={reviewSaving !== null}
+                      onRatingChange={setOwnerRating}
+                      onCommentChange={setOwnerComment}
+                      onSubmit={(event) => void submitReview("owner", event)}
+                    />
+                  )}
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
           <div className="space-y-5">
             <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-6">
@@ -388,8 +649,8 @@ export default function BookingDetail() {
               <h2 className="font-bold text-gray-900">People</h2>
               <div className="mt-4 space-y-4">
                 {[
-                  { label: "Owner", name: booking.ownerName },
-                  { label: "Renter", name: booking.renterName },
+                  { label: "Owner", name: booking.ownerName, id: booking.ownerId },
+                  { label: "Renter", name: booking.renterName, id: booking.renterId },
                 ].map((person) => (
                   <div key={person.label} className="flex items-center gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700">
@@ -398,7 +659,16 @@ export default function BookingDetail() {
                     <div className="min-w-0">
                       <p className="text-xs text-gray-400">{person.label}</p>
                       <p className="text-sm font-semibold text-gray-900 truncate">
-                        {person.name || "—"}
+                        {person.name ? (
+                          <UserProfileLink
+                            userId={person.id}
+                            className="hover:text-blue-600 hover:underline"
+                          >
+                            {person.name}
+                          </UserProfileLink>
+                        ) : (
+                          "—"
+                        )}
                       </p>
                     </div>
                   </div>

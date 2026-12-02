@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router"
 import BottomNav from "../components/BottomNav"
+import UserProfileLink from "../components/UserProfileLink"
 import {
   api,
   getStoredUser,
@@ -302,7 +303,13 @@ export default function Dashboard() {
                             {b.listingTitle}
                           </p>
                           <p className="text-xs text-gray-500 mt-0.5">
-                            {b.renterName} · {b.durationMonths} mo · Move-in{" "}
+                            <UserProfileLink
+                              userId={b.renterId}
+                              className="font-medium text-blue-600 hover:underline"
+                            >
+                              {b.renterName}
+                            </UserProfileLink>{" "}
+                            · {b.durationMonths} mo · Move-in{" "}
                             {new Date(b.moveInDate).toLocaleDateString()}
                           </p>
                           <p className="text-xs text-blue-600 font-medium mt-1">

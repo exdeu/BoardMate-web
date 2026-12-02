@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import BottomNav from "../components/BottomNav";
+import UserProfileLink from "../components/UserProfileLink";
 import { api, getStoredUser, type Booking } from "../lib/api";
 import { isOwner } from "../lib/roles";
 
@@ -185,7 +186,27 @@ export default function Bookings() {
                       </div>
                       <h2 className="font-bold text-gray-900 text-base line-clamp-1">{booking.listingTitle}</h2>
                       <p className="text-sm text-gray-500">
-                        {owner ? `Requested by ${booking.renterName}` : `Owner ${booking.ownerName}`}
+                        {owner ? (
+                          <>
+                            Requested by{" "}
+                            <UserProfileLink
+                              userId={booking.renterId}
+                              className="font-medium text-blue-600 hover:underline"
+                            >
+                              {booking.renterName}
+                            </UserProfileLink>
+                          </>
+                        ) : (
+                          <>
+                            Owner{" "}
+                            <UserProfileLink
+                              userId={booking.ownerId}
+                              className="font-medium text-blue-600 hover:underline"
+                            >
+                              {booking.ownerName}
+                            </UserProfileLink>
+                          </>
+                        )}
                       </p>
                       <p className="text-xs text-gray-400">Requested on {formatDate(booking.createdAt)}</p>
                     </div>
@@ -204,7 +225,18 @@ export default function Bookings() {
                     ].map((item) => (
                       <div key={item.label} className="bg-white px-4 py-3">
                         <p className="text-xs text-gray-400">{item.label}</p>
-                        <p className="text-sm font-semibold text-gray-900 mt-1 truncate">{item.value}</p>
+                        <p className="text-sm font-semibold text-gray-900 mt-1 truncate">
+                          {item.label === "Renter" ? (
+                            <UserProfileLink
+                              userId={booking.renterId}
+                              className="hover:text-blue-600 hover:underline"
+                            >
+                              {item.value}
+                            </UserProfileLink>
+                          ) : (
+                            item.value
+                          )}
+                        </p>
                       </div>
                     ))}
                   </div>
