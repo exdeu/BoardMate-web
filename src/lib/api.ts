@@ -16,12 +16,13 @@ export const API_BASE =
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem("token")
-  const headers: HeadersInit = {
-    "Content-Type": "application/json",
-    ...(options.headers || {}),
+  const headers = new Headers(options.headers)
+  if (options.body instanceof FormData) {
+    headers.delete("Content-Type")
+  } else if (!headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json")
   }
-  if (token)
-    (headers as Record<string, string>).Authorization = `Bearer ${token}`
+  if (token) headers.set("Authorization", `Bearer ${token}`)
 
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers })
   if (!res.ok) {
@@ -51,6 +52,9 @@ export type User = {
   province?: string | null
   gender?: string | null
   avatarUrl?: string | null
+  backgroundImageUrl?: string | null
+  avatarFileId?: number | null
+  backgroundFileId?: number | null
   createdAt?: string
   isVerified: boolean
 }
@@ -72,6 +76,15 @@ export type UserProfile = {
   gender: string | null
   isVerified: boolean
   createdAt: string
+  avatarFileId: number | null
+  backgroundFileId: number | null
+  avatarUrl: string | null
+  backgroundImageUrl: string | null
+}
+
+export type UploadedProfileImage = {
+  id: number
+  url: string
 }
 
 export type PublicUserProfile = {
@@ -422,6 +435,18 @@ export const api = {
       body: JSON.stringify({ email }),
     }),
   getProfile: () => request<UserProfile>(`/users/me`),
+  uploadProfileImage: (
+    file: File,
+    purpose: "profile-picture" | "profile-background",
+  ) => {
+    const body = new FormData()
+    body.append("file", file)
+    body.append("purpose", purpose)
+    return request<UploadedProfileImage>("/uploads", {
+      method: "POST",
+      body,
+    })
+  },
   getPublicProfile: (userId: number) =>
     request<PublicUserProfile>(`/users/${userId}`),
   updateProfile: (data: UpdateProfilePayload) =>
