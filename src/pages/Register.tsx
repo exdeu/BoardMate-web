@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useNavigate } from "react-router"
 import { api } from "../lib/api"
 
-const STEPS = ["Account", "Personal info", "Role"]
+const STEPS = ["Account", "Personal info", "Role", "Verify email"]
 
 const PROVINCES = [
   "Metro Manila",
@@ -88,7 +88,14 @@ export default function Register() {
   // Step 2 — role
   const [role, setRole] = useState<"renter" | "landlord" | "">("")
   const [creatingAccount, setCreatingAccount] = useState(false)
+  const [checkingEmail, setCheckingEmail] = useState(false)
   const [registrationError, setRegistrationError] = useState<string | null>(null)
+  const [otpCode, setOtpCode] = useState("")
+  const [otpChallenge, setOtpChallenge] = useState<{
+    expiresInSeconds: number
+    devCode?: string | null
+  } | null>(null)
+  const [sendingOtp, setSendingOtp] = useState(false)
 
   function canAdvance() {
     if (step === 0)
@@ -101,15 +108,59 @@ export default function Register() {
     if (step === 1)
       return firstName.trim() && lastName.trim() && phone.trim() && birthday
     if (step === 2) return !!role
+    if (step === 3) return /^\d{6}$/.test(otpCode)
     return true
   }
 
   async function handleNext() {
+    if (step === 0) {
+      setCheckingEmail(true)
+      setRegistrationError(null)
+      try {
+        const result = await api.checkEmail(email.trim())
+        if (!result.isAvailable) {
+          setRegistrationError(
+            "This email is already registered. Sign in or use another email.",
+          )
+          return
+        }
+      } catch (e) {
+        setRegistrationError(
+          e instanceof Error ? e.message : "Could not check this email.",
+        )
+        return
+      } finally {
+        setCheckingEmail(false)
+      }
+    }
+
+    if (step === 2) {
+      await sendRegistrationOtp()
+      return
+    }
+
     if (step === STEPS.length - 1) {
       await handleCreateAccount()
       return
     }
     setStep((s) => s + 1)
+  }
+
+  async function sendRegistrationOtp() {
+    setSendingOtp(true)
+    setRegistrationError(null)
+    try {
+      const challenge = await api.sendEmailOtp(email.trim(), "register")
+      setOtpChallenge(challenge)
+      setOtpCode("")
+      setStep(STEPS.length - 1)
+    } catch (e) {
+      setRegistrationError(
+        e instanceof Error ? e.message : "Could not send the verification code.",
+      )
+    } finally {
+      setSendingOtp(false)
+    }
   }
 
   async function handleCreateAccount() {
@@ -126,7 +177,7 @@ export default function Register() {
         province,
         gender,
         role: role || "renter",
-        otpCode: null,
+        otpCode,
       })
       localStorage.setItem("token", res.token)
       localStorage.setItem("user", JSON.stringify(res.user))
@@ -139,53 +190,6 @@ export default function Register() {
     } finally {
       setCreatingAccount(false)
     }
-  }
-
-  if (done) {
-    return (
-      <div className="min-h-dvh bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center px-5">
-        <div className="max-w-sm w-full bg-white rounded-3xl shadow-2xl p-8 text-center space-y-6">
-          <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto">
-            <svg
-              viewBox="0 0 24 24"
-              className="w-10 h-10 fill-none stroke-emerald-500"
-              strokeWidth="2.5"
-              aria-hidden="true"
-            >
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-              <polyline points="22 4 12 14.01 9 11.01" />
-            </svg>
-          </div>
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">
-              Welcome, {firstName}!
-            </h2>
-            <p className="text-gray-500 text-sm mt-2">
-              Your BoardMate account is ready.{" "}
-              {role === "landlord"
-                ? "Start listing your property today."
-                : "Find your next home now."}
-            </p>
-          </div>
-          <button
-            onClick={() =>
-              navigate(role === "landlord" ? "/add-listing" : "/listings")
-            }
-            className="w-full bg-blue-600 text-white font-bold py-3.5 rounded-xl hover:bg-blue-700 transition-colors"
-          >
-            {role === "landlord" ? "Add my first listing" : "Browse listings"}
-          </button>
-          {role === "landlord" && (
-            <button
-              onClick={() => navigate("/dashboard")}
-              className="w-full text-sm text-gray-500 hover:text-blue-600 transition-colors"
-            >
-              Go to Dashboard instead
-            </button>
-          )}
-        </div>
-      </div>
-    )
   }
 
   return (
@@ -293,7 +297,11 @@ export default function Register() {
                     <input
                       type="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => {
+                        setEmail(e.target.value)
+                        setRegistrationError(null)
+                      }}
+                      disabled={checkingEmail}
                       placeholder="you@email.com"
                       className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
@@ -607,6 +615,60 @@ export default function Register() {
               </div>
             )}
 
+            {step === 3 && (
+              <div className="space-y-4">
+                <div>
+                  <h2 className="text-xl font-bold text-gray-900">
+                    Verify your email
+                  </h2>
+                  <p className="text-gray-500 text-sm mt-0.5">
+                    Enter the 6-digit code sent to{" "}
+                    <span className="font-medium text-gray-700">{email}</span>.
+                    {otpChallenge && (
+                      <> The code expires in {Math.ceil(otpChallenge.expiresInSeconds / 60)} minutes.</>
+                    )}
+                  </p>
+                </div>
+                <div>
+                  <label
+                    htmlFor="registration-otp"
+                    className="block text-xs font-semibold text-gray-500 mb-1.5"
+                  >
+                    Verification code
+                  </label>
+                  <input
+                    id="registration-otp"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) =>
+                      setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                    }
+                    placeholder="000000"
+                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-center text-lg tracking-[0.4em] font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
+                {otpChallenge?.devCode && (
+                  <p className="text-center text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                    Dev OTP:{" "}
+                    <span className="font-mono font-semibold">
+                      {otpChallenge.devCode}
+                    </span>
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void sendRegistrationOtp()}
+                  disabled={sendingOtp}
+                  className="w-full text-sm text-blue-600 font-medium hover:underline disabled:text-gray-400"
+                >
+                  {sendingOtp ? "Sending code..." : "Resend verification code"}
+                </button>
+              </div>
+            )}
+
             {registrationError && (
               <p
                 role="alert"
@@ -631,13 +693,19 @@ export default function Register() {
                 <button
                   type="button"
                   onClick={() => void handleNext()}
-                  disabled={!canAdvance() || creatingAccount}
+                  disabled={!canAdvance() || creatingAccount || checkingEmail || sendingOtp}
                   className="flex-1 bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors text-sm"
                 >
-                  {creatingAccount
+                  {checkingEmail
+                    ? "Checking email..."
+                    : creatingAccount
                     ? "Creating account..."
-                    : step === STEPS.length - 1
+                    : sendingOtp
+                      ? "Sending code..."
+                      : step === STEPS.length - 1
                       ? "Create account"
+                      : step === 2
+                        ? "Send verification code"
                       : "Continue"}
                 </button>
               </div>
@@ -655,6 +723,62 @@ export default function Register() {
           </button>
         </p>
       </div>
+      {done && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="registration-welcome-title"
+            aria-describedby="registration-welcome-description"
+            className="w-full max-w-sm space-y-6 rounded-3xl bg-white p-8 text-center shadow-2xl"
+          >
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-10 w-10 fill-none stroke-emerald-500"
+                strokeWidth="2.5"
+                aria-hidden="true"
+              >
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+            </div>
+            <div>
+              <h2
+                id="registration-welcome-title"
+                className="text-2xl font-bold text-gray-900"
+              >
+                Welcome, {firstName}!
+              </h2>
+              <p
+                id="registration-welcome-description"
+                className="mt-2 text-sm text-gray-500"
+              >
+                Your BoardMate account is ready.{" "}
+                {role === "landlord"
+                  ? "Start listing your property today."
+                  : "Find your next home now."}
+              </p>
+            </div>
+            <button
+              onClick={() =>
+                navigate(role === "landlord" ? "/add-listing" : "/listings")
+              }
+              className="w-full rounded-xl bg-blue-600 py-3.5 font-bold text-white transition-colors hover:bg-blue-700"
+            >
+              {role === "landlord" ? "Add my first listing" : "Browse listings"}
+            </button>
+            {role === "landlord" && (
+              <button
+                onClick={() => navigate("/dashboard")}
+                className="w-full text-sm text-gray-500 transition-colors hover:text-blue-600"
+              >
+                Go to Dashboard instead
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

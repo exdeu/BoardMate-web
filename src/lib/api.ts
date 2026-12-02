@@ -104,6 +104,10 @@ export type OtpVerificationResponse = {
   message?: string
 }
 
+export type EmailAvailabilityResponse = {
+  isAvailable: boolean
+}
+
 type CreateThreadPayload = {
   listingId: number
   recipientId?: number
@@ -411,6 +415,11 @@ export const api = {
     request<AuthResponse>(`/auth/register`, {
       method: "POST",
       body: JSON.stringify(data),
+    }),
+  checkEmail: (email: string) =>
+    request<EmailAvailabilityResponse>("/auth/check-email", {
+      method: "POST",
+      body: JSON.stringify({ email }),
     }),
   getProfile: () => request<UserProfile>(`/users/me`),
   getPublicProfile: (userId: number) =>

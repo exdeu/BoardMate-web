@@ -1,70 +1,9 @@
-import { useEffect, useMemo, useState } from "react"
+import { useState } from "react"
 import { useNavigate } from "react-router"
-import { api, type Listing } from "../lib/api"
-import { isPubliclyVerified } from "../lib/verification"
-
-function StarIcon() {
-  return (
-    <svg
-      viewBox="0 0 32 32"
-      className="w-3.5 h-3.5 fill-blue-500"
-      aria-hidden="true"
-    >
-      <path d="M15.094 1.579l-4.124 8.885-9.86 1.27a1 1 0 0 0-.542 1.736l7.293 6.565-1.965 9.852a1 1 0 0 0 1.483 1.061L16 25.951l8.625 4.997a1 1 0 0 0 1.483-1.061l-1.965-9.852 7.293-6.565a1 1 0 0 0-.542-1.736l-9.86-1.27-4.124-8.885a1 1 0 0 0-1.814 0z" />
-    </svg>
-  )
-}
 
 export default function Landing() {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
-  const [listings, setListings] = useState<Listing[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    let active = true
-    api
-      .getListings()
-      .then((data) => {
-        if (active) setListings(data)
-      })
-      .catch(() => {
-        if (active) setListings([])
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [])
-
-  const featured = useMemo(() => listings.slice(0, 4), [listings])
-  const cityAreas = useMemo(() => {
-    const counts = new Map<string, number>()
-    listings.forEach((l) => {
-      const area = (l.location || "Unknown").split(",")[0]?.trim() || "Unknown"
-      counts.set(area, (counts.get(area) ?? 0) + 1)
-    })
-    return Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 4)
-      .map(([name, count]) => ({ name, count }))
-  }, [listings])
-
-  const stats = useMemo(() => {
-    const verified = listings.filter(isPubliclyVerified).length
-    const avgRating = listings.length
-      ? listings.reduce((s, l) => s + (l.rating || 0), 0) / listings.length
-      : 0
-    return {
-      total: listings.length,
-      verifiedPct: listings.length
-        ? Math.round((verified / listings.length) * 100)
-        : 0,
-      avgRating: avgRating ? avgRating.toFixed(1) : "0.0",
-    }
-  }, [listings])
 
   return (
     <div className="min-h-dvh bg-white font-sans overflow-x-hidden">
@@ -87,17 +26,6 @@ export default function Landing() {
               BoardMate
             </span>
           </button>
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-gray-600">
-            <button
-              onClick={() => navigate("/listings")}
-              className="hover:text-blue-600 transition-colors"
-            >
-              Browse
-            </button>
-            <a href="#cities" className="hover:text-blue-600 transition-colors">
-              Locations
-            </a>
-          </nav>
           <div className="hidden md:flex items-center gap-2">
             <button
               onClick={() => navigate("/login")}
@@ -106,7 +34,7 @@ export default function Landing() {
               Sign in
             </button>
             <button
-              onClick={() => navigate("/login")}
+              onClick={() => navigate("/register")}
               className="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 transition-colors shadow-sm"
             >
               Get started
@@ -138,15 +66,6 @@ export default function Landing() {
         </div>
         {menuOpen && (
           <div className="md:hidden bg-white border-t border-gray-100 px-5 py-4 space-y-3 text-sm font-medium text-gray-700">
-            <button
-              onClick={() => {
-                navigate("/listings")
-                setMenuOpen(false)
-              }}
-              className="block w-full text-left py-2 hover:text-blue-600"
-            >
-              Browse listings
-            </button>
             <div className="flex gap-2 pt-2">
               <button
                 onClick={() => navigate("/login")}
@@ -155,7 +74,7 @@ export default function Landing() {
                 Sign in
               </button>
               <button
-                onClick={() => navigate("/login")}
+                onClick={() => navigate("/register")}
                 className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-center font-semibold hover:bg-blue-700 transition-colors"
               >
                 Get started
@@ -168,10 +87,8 @@ export default function Landing() {
       <section className="relative bg-gradient-to-br from-blue-700 via-blue-600 to-blue-500 overflow-hidden">
         <div className="relative max-w-6xl mx-auto px-5 pt-20 pb-28 md:pt-28 md:pb-36 text-center">
           <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm border border-white/25 text-white text-xs font-semibold px-4 py-2 rounded-full mb-6">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-            {loading
-              ? "Loading listings…"
-              : `${stats.total} listings from database`}
+            <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
+            A better rental experience
           </div>
           <h1 className="text-4xl md:text-6xl font-bold text-white leading-tight mb-5 max-w-3xl mx-auto">
             Find your next home,
@@ -179,8 +96,8 @@ export default function Landing() {
             <span className="text-blue-200">not just a room.</span>
           </h1>
           <p className="text-blue-100 text-lg md:text-xl max-w-xl mx-auto mb-10 leading-relaxed">
-            Browse boarding houses, studio units, and apartments from the
-            BoardMate database.
+            Find a place, connect with property owners, and manage your rental
+            journey with BoardMate.
           </p>
           <button
             onClick={() => navigate("/login")}
@@ -191,140 +108,21 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="bg-blue-600 py-14">
-        <div className="max-w-4xl mx-auto px-5 grid grid-cols-1 sm:grid-cols-3 gap-8 text-center">
-          <div>
-            <p className="text-4xl md:text-5xl font-bold text-white">
-              {stats.total}
-            </p>
-            <p className="text-blue-200 text-sm mt-1.5">Active listings</p>
-          </div>
-          <div>
-            <p className="text-4xl md:text-5xl font-bold text-white">
-              {stats.verifiedPct}%
-            </p>
-            <p className="text-blue-200 text-sm mt-1.5">Verified properties</p>
-          </div>
-          <div>
-            <p className="text-4xl md:text-5xl font-bold text-white">
-              {stats.avgRating}★
-            </p>
-            <p className="text-blue-200 text-sm mt-1.5">Average rating</p>
-          </div>
-        </div>
-      </section>
-
-      <section id="cities" className="py-20 bg-gray-50">
-        <div className="max-w-6xl mx-auto px-5">
-          <div className="text-center mb-12">
-            <p className="text-blue-600 text-sm font-semibold uppercase tracking-widest mb-3">
-              Browse by location
-            </p>
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900">
-              Locations from listings
-            </h2>
-          </div>
-          {cityAreas.length === 0 ? (
-            <div className="bg-white border border-gray-100 rounded-2xl p-10 text-center text-gray-500">
-              {loading
-                ? "Loading locations…"
-                : "No location data available yet."}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {cityAreas.map((area) => (
-                <button
-                  key={area.name}
-                  onClick={() =>
-                    navigate(
-                      `/listings?search=${encodeURIComponent(area.name)}`,
-                    )
-                  }
-                  className="group relative rounded-2xl overflow-hidden bg-white border border-gray-100 shadow-sm hover:shadow-xl transition-shadow p-6 text-left"
-                >
-                  <p className="text-gray-900 font-bold text-lg leading-tight">
-                    {area.name}
-                  </p>
-                  <p className="text-blue-600 text-sm mt-1 font-semibold">
-                    {area.count} listing{area.count === 1 ? "" : "s"}
-                  </p>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="py-20 bg-white">
-        <div className="max-w-6xl mx-auto px-5">
-          <div className="flex items-end justify-between mb-10 gap-4 flex-wrap">
-            <div>
-              <p className="text-blue-600 text-sm font-semibold uppercase tracking-widest mb-2">
-                From the database
-              </p>
-              <h2 className="text-3xl md:text-4xl font-bold text-gray-900">
-                Featured listings
-              </h2>
-            </div>
-            <button
-              onClick={() => navigate("/listings")}
-              className="flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:underline"
-            >
-              View all listings →
-            </button>
-          </div>
-          {loading ? (
-            <div className="text-center text-gray-500 py-10">
-              Loading listings…
-            </div>
-          ) : featured.length === 0 ? (
-            <div className="bg-gray-50 border border-gray-100 rounded-2xl p-10 text-center text-gray-500">
-              No listings available in the database yet.
-            </div>
-          ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {featured.map((l) => (
-                <button
-                  key={l.id}
-                  onClick={() => navigate(`/listing/${l.id}`)}
-                  className="group text-left bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl transition-all overflow-hidden"
-                >
-                  <div className="relative aspect-[4/3] bg-blue-50 overflow-hidden">
-                    <img
-                      src={
-                        l.photos?.[0] ||
-                        "https://images.unsplash.com/photo-1721521906533-7d763cbcd0a4?w=500&h=340&fit=crop&auto=format"
-                      }
-                      alt={l.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    {isPubliclyVerified(l) && (
-                      <div className="absolute top-3 left-3 bg-blue-600 text-white text-xs font-semibold px-2.5 py-1 rounded-full">
-                        Verified
-                      </div>
-                    )}
-                  </div>
-                  <div className="p-4 space-y-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="font-semibold text-gray-900 text-sm line-clamp-2 leading-snug">
-                        {l.title}
-                      </p>
-                      <span className="flex items-center gap-0.5 text-sm text-gray-700 shrink-0">
-                        <StarIcon /> {l.rating ?? 0}
-                      </span>
-                    </div>
-                    <p className="text-xs text-gray-500">{l.location}</p>
-                    <p className="text-sm font-bold text-gray-900 pt-1">
-                      ₱{Number(l.price).toLocaleString()}
-                      <span className="text-gray-400 font-normal text-xs">
-                        /{l.period ?? "mo"}
-                      </span>
-                    </p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
+      <section className="bg-gray-50 py-20">
+        <div className="mx-auto max-w-3xl px-5 text-center">
+          <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-blue-600">
+            About BoardMate
+          </p>
+          <h2 className="text-3xl font-bold text-gray-900 md:text-4xl">
+            Renting, made easier for everyone
+          </h2>
+          <p className="mt-5 text-base leading-relaxed text-gray-600 md:text-lg">
+            BoardMate brings renters and property owners together in one
+            easy-to-use platform. Renters can discover a place, message owners,
+            manage bookings, and share their experience. Owners can publish
+            properties, respond to inquiries, and keep track of their rentals
+            from one dashboard.
+          </p>
         </div>
       </section>
 
@@ -336,11 +134,11 @@ export default function Landing() {
             perfect space?
           </h2>
           <p className="text-blue-100 text-lg">
-            Browse real listings from the database and connect with owners.
+            Join a community that makes finding and managing a rental simpler.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <button
-              onClick={() => navigate("/login")}
+              onClick={() => navigate("/register")}
               className="w-full sm:w-auto bg-white text-blue-700 font-bold px-8 py-3.5 rounded-xl hover:bg-blue-50 transition-colors shadow-md"
             >
               Create account
@@ -358,7 +156,7 @@ export default function Landing() {
       <footer className="bg-gray-900 text-gray-400 py-10">
         <div className="max-w-6xl mx-auto px-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
           <p>© 2026 BoardMate, Inc.</p>
-          <p>Data-driven listing platform</p>
+          <p>Find a place. Make it home.</p>
         </div>
       </footer>
     </div>
