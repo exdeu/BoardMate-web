@@ -249,6 +249,15 @@ export type DashboardSummary = {
   monthlyRevenue: number
 }
 
+export type AssistantChatResponse = {
+  reply: string
+}
+
+export type AssistantChatLocation = {
+  latitude: number
+  longitude: number
+}
+
 export const api = {
   getListings: (params?: {
     ownerId?: number
@@ -408,6 +417,11 @@ export const api = {
     request<DashboardSummary>(
       `/dashboard/summary${ownerId ? `?ownerId=${ownerId}` : ""}`,
     ),
+  chatWithAssistant: (message: string, location?: AssistantChatLocation) =>
+    request<AssistantChatResponse>("/assistant/chat", {
+      method: "POST",
+      body: JSON.stringify({ message, ...(location ?? {}) }),
+    }),
 
   login: (email: string, password: string, otpCode?: string) =>
     request<{

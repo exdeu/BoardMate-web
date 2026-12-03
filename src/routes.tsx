@@ -20,6 +20,7 @@ import Notifications from "./pages/Notifications"
 import BookingDetail from "./pages/BookingDetail"
 import Bookings from "./pages/Bookings"
 import Settings from "./pages/Settings"
+import Assistant from "./pages/Assistant"
 
 export const router = createBrowserRouter([
   {
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
       { path: "/profile", Component: Profile },
       { path: "/profile/:userId", Component: PublicProfile },
       { path: "/settings", Component: Settings },
+      { path: "/assistant", Component: Assistant },
       { path: "/dashboard", Component: DashboardHome },
       { path: "/listing/:id", Component: ListingDetail },
       { path: "/messages", Component: Messages },

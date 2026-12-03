@@ -102,6 +102,22 @@ const NAV_ITEMS = [
     ),
   },
   {
+    label: "Assistant",
+    path: "/assistant",
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        className="w-5 h-5 fill-none stroke-current"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M7 18H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5l-4 3v-3" />
+        <path d="M8 10h.01M12 10h.01M16 10h.01" />
+      </svg>
+    ),
+  },
+  {
     label: "Notifications",
     path: "/notifications",
     icon: (
@@ -167,8 +183,8 @@ export default function BottomNav() {
   // Guests can only browse listings, so the bottom navigation is hidden entirely.
   if (role === "guest") return null
 
-  const ownerPaths = new Set(["/bookings", "/my-listings", "/messages", "/notifications", "/dashboard", "/profile", "/settings"])
-  const customerPaths = new Set(["/listings", "/bookings", "/messages", "/notifications", "/dashboard", "/profile", "/settings"])
+  const ownerPaths = new Set(["/bookings", "/my-listings", "/messages", "/assistant", "/notifications", "/dashboard", "/profile", "/settings"])
+  const customerPaths = new Set(["/listings", "/bookings", "/messages", "/assistant", "/notifications", "/dashboard", "/profile", "/settings"])
   const adminPaths = new Set(["/listings", "/notifications", "/profile", "/settings"])
   const navItems = NAV_ITEMS.filter((item) => {
     if (role === "owner") return ownerPaths.has(item.path)
